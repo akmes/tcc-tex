@@ -1,0 +1,54 @@
+\chapter{CONSIDERAÇÕES FINAIS}
+\label{chap:conclusao}
+
+Este capítulo encerra o trabalho a partir dos resultados apresentados e discutidos no capítulo anterior. Retoma-se o objetivo da pesquisa, bem como as principais contribuições do sistema desenvolvido e os resultados obtidos na comparação entre os modelos preditivos. Também são discutidas as limitações identificadas durante a implementação e apresentadas possibilidades de aprimoramento da proposta.
+
+O trabalho teve como objetivo desenvolver uma solução computacional para a previsão da cota do Rio Madeira, utilizando dados hidrológicos da estação 15380000, localizada em Porto Velho--RO. Para alcançar esse objetivo, foram integradas diferentes etapas, incluindo a coleta e o armazenamento dos dados, o pré-processamento das séries temporais, a construção de atributos, o treinamento dos modelos preditivos e a visualização dos resultados por meio de um painel interativo.
+
+Foram avaliadas três abordagens de previsão: SARIMA, XGBoost e LSTM. Considerando o horizonte comum de sete dias, o SARIMA apresentou o melhor desempenho, com RMSE de 114,864 cm, MAE de 83,568 cm e $R^2$ de 0,9309. A LSTM apresentou desempenho próximo, porém inferior ao SARIMA, enquanto o XGBoost apresentou o maior erro nesse horizonte. Esse resultado indica que, para a série temporal e o período analisados, as informações relacionadas à própria evolução da cota foram suficientes para que o modelo estatístico apresentasse maior precisão entre as abordagens avaliadas.
+
+A avaliação do XGBoost em diferentes horizontes de previsão evidenciou uma redução de desempenho à medida que aumenta a distância temporal da previsão. Para um dia à frente, o modelo apresentou RMSE de 40,521 cm e $R^2$ de 0,9914. Para o horizonte de 30 dias, por outro lado, o RMSE aumentou para 173,037 cm, enquanto o $R^2$ foi reduzido para 0,8428. Esse comportamento é compatível com o aumento da incerteza associado a previsões realizadas para horizontes temporais mais longos.
+
+Como principal contribuição, o trabalho apresenta uma arquitetura integrada
+para o monitoramento hidrológico, capaz de organizar dados provenientes da
+ANA, realizar o processamento de séries temporais, gerar previsões e
+apresentar os resultados de forma visual e acessível. O painel interativo
+desenvolvido permite acompanhar a série histórica, as faixas de seca, as
+métricas de desempenho e as previsões futuras, constituindo uma base para
+estudos posteriores e para o desenvolvimento de ferramentas de apoio ao
+acompanhamento das condições hidrológicas do Rio Madeira.
+
+Do ponto de vista metodológico, o trabalho também contribui ao demonstrar
+a aplicação integrada de: (i) um \textit{baseline} de persistência, para
+contextualizar o ganho real dos modelos; (ii) validação cruzada temporal,
+para avaliar a robustez das estimativas; (iii) o teste estatístico de
+Diebold-Mariano, para verificar a significância das diferenças de
+desempenho entre modelos; (iv) a análise SHAP, para interpretar quais
+atributos hidrológicos mais influenciam as previsões do XGBoost; e (v)
+intervalos de previsão, para quantificar a incerteza associada a cada
+estimativa. Esses elementos, em conjunto, elevam o rigor analítico do
+trabalho e aproximam a avaliação das práticas recomendadas na literatura
+recente de previsão de séries temporais hidrológicas.
+
+Apesar dos avanços, o estudo ainda apresenta limitações. A comparação
+completa entre SARIMA, XGBoost e LSTM permanece restrita ao horizonte de
+sete dias, embora a validação cruzada temporal tenha sido aplicada apenas
+ao XGBoost. Além disso, os modelos não utilizam o mesmo conjunto de
+variáveis de entrada, o que deve ser considerado na interpretação dos
+resultados comparativos. No caso da LSTM, persiste a limitação relacionada
+ao protocolo de validação, uma vez que a normalização dos dados é ajustada
+antes da divisão entre os conjuntos de treinamento e teste, e o conjunto
+de teste é utilizado durante a validação no processo de treinamento.
+
+Como possibilidades de continuidade, recomenda-se: a aplicação da
+validação cruzada temporal e do teste de Diebold-Mariano também ao SARIMA
+e à LSTM; a correção do protocolo de normalização da LSTM, ajustando o
+escalonador apenas com dados de treinamento; a adoção de um conjunto
+comum de atributos para todos os modelos, viabilizando comparações
+estritamente controladas; a incorporação de variáveis meteorológicas
+adicionais (temperatura, umidade, evapotranspiração); a aplicação da
+solução em outras estações da bacia do Rio Madeira; e a exploração de
+modelos híbridos e de \textit{ensembles} que combinem as três abordagens
+avaliadas.
+
+Dessa forma, os resultados obtidos indicam que técnicas de séries temporais, aprendizado de máquina e redes neurais podem ser utilizadas como ferramentas de apoio à previsão de cotas do Rio Madeira. Ao mesmo tempo, os resultados evidenciam a importância de protocolos de avaliação temporalmente adequados e de análises criteriosas das características dos dados e dos modelos utilizados. A solução desenvolvida constitui, portanto, uma base para futuras melhorias, tanto no desempenho dos modelos preditivos quanto na ampliação das funcionalidades de monitoramento e análise das condições hidrológicas.

@@ -1,0 +1,593 @@
+% APÊNDICES--------------------------------------------------------------------
+
+\begin{apendicesenv}
+\partapendices
+
+% =============================================================================
+% APÊNDICE A – Esquema do Banco de Dados
+% =============================================================================
+\chapter{Esquema do Banco de Dados}
+\label{chap:apendiceA}
+
+Este apêndice apresenta o esquema completo do banco de dados relacional
+PostgreSQL utilizado para armazenar as séries históricas e os resultados dos
+modelos. O \textit{script} de criação é executado uma única vez para
+configurar o ambiente.
+
+\section{Tabela de estações fluviométricas}
+
+\begin{lstlisting}[language=SQL, caption={DDL da tabela \texttt{estacoes\_rondonia}.}, label={lst:estacoes}]
+CREATE TABLE IF NOT EXISTS public.estacoes_rondonia (
+    id SERIAL PRIMARY KEY,
+    "Altitude" DOUBLE PRECISION,
+    "Area_Drenagem" TEXT,
+    "Bacia_Nome" TEXT,
+    "Estacao_Nome" TEXT,
+    "Latitude" DOUBLE PRECISION,
+    "Longitude" DOUBLE PRECISION,
+    "Municipio_Nome" TEXT,
+    "Rio_Nome" TEXT,
+    "Tipo_Estacao" TEXT,
+    "UF_Estacao" TEXT,
+    codigobacia DOUBLE PRECISION,
+    codigoestacao BIGINT
+);
+\end{lstlisting}
+
+\section{Tabela de séries históricas}
+
+A tabela \texttt{series\_historicas} é a principal fonte de dados do
+\textit{pipeline} de modelagem. A restrição \texttt{UNIQUE} sobre o par
+\texttt{(codigoestacao, data\_hora\_medicao)} garante idempotência das
+inserções realizadas pela rotina de coleta.
+
+\begin{lstlisting}[language=SQL, caption={DDL da tabela \texttt{series\_historicas}.}, label={lst:series}]
+CREATE TABLE IF NOT EXISTS public.series_historicas (
+    id SERIAL PRIMARY KEY,
+    estacao_id INTEGER NOT NULL
+        REFERENCES public.estacoes_rondonia(id) ON DELETE CASCADE,
+    codigoestacao VARCHAR(20) NOT NULL,
+    data_hora_medicao TIMESTAMP NOT NULL,
+    data_atualizacao TIMESTAMP,
+    cota_adotada DOUBLE PRECISION,
+    cota_sensor DOUBLE PRECISION,
+    cota_display DOUBLE PRECISION,
+    cota_manual DOUBLE PRECISION,
+    vazao_adotada DOUBLE PRECISION,
+    chuva_adotada DOUBLE PRECISION,
+    chuva_acumulada DOUBLE PRECISION,
+    temperatura_agua DOUBLE PRECISION,
+    temperatura_interna DOUBLE PRECISION,
+    pressao_atmosferica DOUBLE PRECISION,
+    bateria DOUBLE PRECISION,
+    cota_adotada_status INTEGER,
+    vazao_adotada_status INTEGER,
+    chuva_adotada_status INTEGER,
+    criado_em TIMESTAMP DEFAULT NOW(),
+    CONSTRAINT unique_medicao
+        UNIQUE (codigoestacao, data_hora_medicao)
+);
+
+CREATE INDEX idx_codigo_data
+    ON public.series_historicas(codigoestacao, data_hora_medicao);
+CREATE INDEX idx_data
+    ON public.series_historicas(data_hora_medicao);
+CREATE INDEX idx_estacao_id
+    ON public.series_historicas(estacao_id);
+\end{lstlisting}
+
+\section{Tabelas de apoio}
+
+\begin{lstlisting}[language=SQL, caption={DDL das tabelas de cache de métricas e previsões.}, label={lst:apoio}]
+CREATE TABLE IF NOT EXISTS public.modelo_metricas (
+    codigoestacao TEXT NOT NULL,
+    modelo TEXT NOT NULL,
+    horizonte INTEGER NOT NULL,
+    rmse DOUBLE PRECISION,
+    mae DOUBLE PRECISION,
+    r2 DOUBLE PRECISION,
+    periodo_treino_inicio DATE,
+    periodo_treino_fim DATE,
+    periodo_teste_inicio DATE,
+    periodo_teste_fim DATE,
+    atualizado_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (codigoestacao, modelo, horizonte)
+);
+
+CREATE TABLE IF NOT EXISTS public.modelo_previsoes (
+    codigoestacao TEXT NOT NULL,
+    modelo TEXT NOT NULL,
+    horizonte INTEGER NOT NULL,
+    origem TEXT NOT NULL,
+    data_prevista DATE NOT NULL,
+    valor_real DOUBLE PRECISION,
+    previsao DOUBLE PRECISION NOT NULL,
+    atualizado_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (codigoestacao, modelo, horizonte, origem, data_prevista)
+);
+\end{lstlisting}
+
+% =============================================================================
+% APÊNDICE B – Pipeline de Coleta de Dados
+% =============================================================================
+\chapter{Pipeline de Coleta de Dados}
+\label{chap:apendiceB}
+
+Este apêndice apresenta o \textit{script} responsável pela coleta das séries
+históricas telemétricas por meio do serviço \textit{HidroWebService} da ANA.
+O processo contempla autenticação por \textit{token}, retry com
+\textit{backoff} exponencial, salvamento de progresso e persistência
+idempotente no banco de dados.
+
+\section{Autenticação e renovação de token}
+
+\begin{lstlisting}[language=Python, caption={Obtenção de token com retry e backoff.}, label={lst:token}]
+def obter_token():
+    """Obtem token com retry/backoff exponencial."""
+    global TOKEN_AUTENTICACAO, TOKEN_VALIDADE
+    url = f"{BASE_URL}/OAUth/v1"
+
+    for tentativa in range(1, MAX_TENTATIVAS_TOKEN + 1):
+        try:
+            r = requests.get(url, headers={
+                'Identificador': IDENTIFICADOR,
+                'Senha': SENHA
+            }, timeout=TIMEOUT_TOKEN)
+            r.raise_for_status()
+            data = r.json()
+            TOKEN_AUTENTICACAO = data['items']['tokenautenticacao']
+            TOKEN_VALIDADE = datetime.now() + timedelta(minutes=10)
+            return True
+        except Exception as e:
+            log(f"Erro ao obter token "
+                f"(tentativa {tentativa}/{MAX_TENTATIVAS_TOKEN}): {e}", "ERRO")
+            if tentativa < MAX_TENTATIVAS_TOKEN:
+                espera_backoff(tentativa)
+    return False
+\end{lstlisting}
+
+\section{Consulta à API da ANA}
+
+\begin{lstlisting}[language=Python, caption={Consulta telemétrica em janelas de sete dias.}, label={lst:consulta}]
+def consultar_api(codigo, data_inicio):
+    """Consulta a API com retry/backoff."""
+    url = f"{BASE_URL}/HidroinfoanaSerieTelemetricaDetalhada/v2"
+    data_str = data_inicio.strftime("%Y-%m-%d")
+
+    params = {
+        "Codigos_Estacoes": codigo,
+        "Tipo Filtro Data": "DATA_LEITURA",
+        "Data de Busca (yyyy-MM-dd)": data_str,
+        "Range Intervalo de busca": "DIAS_7"
+    }
+
+    for tentativa in range(1, MAX_TENTATIVAS_CONSULTA + 1):
+        if not token_valido():
+            if not obter_token():
+                if tentativa < MAX_TENTATIVAS_CONSULTA:
+                    espera_backoff(tentativa)
+                    continue
+                return None
+        try:
+            r = requests.get(url, headers={
+                "Authorization": f"Bearer {TOKEN_AUTENTICACAO}"
+            }, params=params, timeout=TIMEOUT_CONSULTA)
+            r.raise_for_status()
+            return r.json()
+        except Exception as e:
+            log(f"Erro na consulta [{codigo}/{data_str}] "
+                f"(tentativa {tentativa}/{MAX_TENTATIVAS_CONSULTA}): {e}", "ERRO")
+            if tentativa < MAX_TENTATIVAS_CONSULTA:
+                espera_backoff(tentativa)
+    return None
+\end{lstlisting}
+
+\section{Persistência idempotente no banco}
+
+\begin{lstlisting}[language=Python, caption={Inserção com cláusula ON CONFLICT.}, label={lst:insert}]
+def salvar_dados(estacao_id, items):
+    conn = conectar()
+    cur = conn.cursor()
+    inseridos = 0
+    for item in items:
+        codigo = normalizar_codigo(item.get("codigoestacao", ""))
+        try:
+            cur.execute("""
+                INSERT INTO public.series_historicas (
+                    estacao_id, codigoestacao, data_hora_medicao,
+                    cota_adotada, vazao_adotada, chuva_adotada, ...
+                ) VALUES (%s, %s, %s, %s, %s, %s, ...)
+                ON CONFLICT (codigoestacao, data_hora_medicao) DO NOTHING
+            """, (estacao_id, codigo, item.get("Data_Hora_Medicao"), ...))
+            inseridos += 1
+        except Exception as e:
+            log(f"Erro ao inserir: {e}", "ERRO")
+    conn.commit()
+    conn.close()
+    return inseridos
+\end{lstlisting}
+
+% =============================================================================
+% APÊNDICE C – Pré-processamento e Engenharia de Atributos
+% =============================================================================
+\chapter{Pré-processamento e Engenharia de Atributos}
+\label{chap:apendiceC}
+
+Este apêndice detalha as etapas de limpeza, reamostragem, detecção de
+\textit{outliers} e engenharia de atributos aplicadas às séries hidrológicas
+antes da etapa de modelagem.
+
+\section{Limpeza e reamostragem diária}
+
+\begin{lstlisting}[language=Python, caption={Reamostragem diária, interpolação e detecção de outliers.}, label={lst:limpeza}]
+def limpar_e_resamplear(df, freq="D"):
+    """Agrega serie para frequencia diaria, preenche lacunas e remove outliers."""
+    df_res = df.resample(freq).mean(numeric_only=True)
+
+    if "cota_adotada" in df_res.columns:
+        df_res["cota_adotada"] = df_res["cota_adotada"].interpolate(
+            method="time", limit=7)
+
+    if "chuva_adotada" in df_res.columns:
+        df_res["chuva_adotada"] = df_res["chuva_adotada"].fillna(0)
+
+    if "vazao_adotada" in df_res.columns:
+        df_res["vazao_adotada"] = df_res["vazao_adotada"].interpolate(
+            method="time", limit=7)
+
+    if "cota_adotada" in df_res.columns:
+        cota_valida = df_res["cota_adotada"].dropna()
+        if len(cota_valida) > 1:
+            z = np.abs(stats.zscore(cota_valida))
+            outlier_idx = cota_valida.index[z > 4]
+            df_res.loc[outlier_idx, "cota_adotada"] = np.nan
+            df_res["cota_adotada"] = df_res["cota_adotada"].interpolate(
+                method="time")
+    return df_res
+\end{lstlisting}
+
+\section{Construção do índice ordinal de seca}
+
+\begin{lstlisting}[language=Python, caption={Classificação dos níveis de seca.}, label={lst:seca}]
+def calcular_indice_seca(serie, limiares_absolutos=None, percentis=None):
+    serie = serie.astype(float)
+    percentis = percentis or {"critico": 10, "atencao": 25, "alerta": 40}
+
+    if limiares_absolutos:
+        limites = _normalizar_limiares_absolutos(limiares_absolutos)
+        origem = "limiares_absolutos"
+    else:
+        limites = {
+            "critico": serie.quantile(percentis["critico"] / 100),
+            "atencao": serie.quantile(percentis["atencao"] / 100),
+            "alerta": serie.quantile(percentis["alerta"] / 100),
+        }
+        origem = "percentis_historicos"
+
+    def classificar(valor):
+        if pd.isna(valor): return "Sem dados"
+        if valor < limites["critico"]: return "Critico"
+        if valor < limites["atencao"]: return "Atencao"
+        if valor < limites["alerta"]:  return "Alerta"
+        return "Normal"
+
+    df_idx = pd.DataFrame(index=serie.index)
+    df_idx["nivel_seca"] = serie.apply(classificar)
+    df_idx["percentil"] = serie.rank(pct=True) * 100
+    df_idx["origem_limiares"] = origem
+    return df_idx, limites["critico"], limites["atencao"], limites["alerta"]
+\end{lstlisting}
+
+\section{Engenharia de atributos para o XGBoost}
+
+\begin{lstlisting}[language=Python, caption={Criação de defasagens, estatísticas móveis e sazonalidade.}, label={lst:features}]
+def criar_features(df, lags=None):
+    lags = lags or [1, 3, 7, 14, 30]
+    df = df.copy()
+    cota = df["cota_adotada"]
+
+    # Defasagens
+    for lag in lags:
+        df[f"cota_lag_{lag}d"] = cota.shift(lag)
+
+    # Estatisticas moveis
+    for w in [7, 15, 30]:
+        janela = cota.rolling(w, min_periods=1)
+        df[f"cota_mm_{w}d"]   = janela.mean()
+        df[f"cota_min_{w}d"]  = janela.min()
+        df[f"cota_max_{w}d"]  = janela.max()
+        df[f"cota_amp_{w}d"]  = df[f"cota_max_{w}d"] - df[f"cota_min_{w}d"]
+
+    df["cota_std_30d"]       = cota.rolling(30, min_periods=2).std()
+    df["cota_diff_1d"]       = cota.diff(1)
+    df["cota_diff_7d"]       = cota.diff(7)
+    df["cota_tendencia_7d"]  = cota.diff(7) / 7
+    df["rio_subindo"]        = (df["cota_diff_1d"] > 0).astype(int)
+    df["rio_descendo"]       = (df["cota_diff_1d"] < 0).astype(int)
+
+    # Chuva acumulada
+    if "chuva_adotada" in df.columns:
+        chuva = df["chuva_adotada"].fillna(0)
+        for w in [3, 7, 15, 30]:
+            df[f"chuva_acum_{w}d"] = chuva.rolling(w, min_periods=1).sum()
+
+    # Vazao
+    if "vazao_adotada" in df.columns:
+        vazao = df["vazao_adotada"]
+        df["vazao_lag_1d"]  = vazao.shift(1)
+        df["vazao_mm_7d"]   = vazao.rolling(7, min_periods=1).mean()
+        df["vazao_diff_1d"] = vazao.diff(1)
+
+    # Sazonalidade ciclica
+    df["mes_sin"]      = np.sin(2 * np.pi * df.index.month / 12)
+    df["mes_cos"]      = np.cos(2 * np.pi * df.index.month / 12)
+    df["dia_ano_sin"]  = np.sin(2 * np.pi * df.index.dayofyear / 365.25)
+    df["dia_ano_cos"]  = np.cos(2 * np.pi * df.index.dayofyear / 365.25)
+    df["tendencia"]    = np.arange(len(df))
+    return df
+\end{lstlisting}
+
+\section{Sequências deslizantes para a LSTM}
+
+\begin{lstlisting}[language=Python, caption={Criação de pares entrada/saída para a LSTM.}, label={lst:sequencias}]
+def criar_sequencias_lstm(serie, n_passos=30, n_horizonte=7):
+    X, y = [], []
+    for i in range(len(serie) - n_passos - n_horizonte + 1):
+        X.append(serie[i:i + n_passos])
+        y.append(serie[i + n_passos:i + n_passos + n_horizonte])
+    X = np.array(X).reshape(-1, n_passos, 1)
+    y = np.array(y)
+    return X, y
+\end{lstlisting}
+
+% =============================================================================
+% APÊNDICE D – Implementação dos Modelos Preditivos
+% =============================================================================
+\chapter{Implementação dos Modelos Preditivos}
+\label{chap:apendiceD}
+
+Este apêndice apresenta os trechos centrais das implementações dos três
+modelos avaliados: SARIMA, XGBoost e LSTM.
+
+\section{Modelo SARIMA}
+
+\begin{lstlisting}[language=Python, caption={Ajuste e previsão walk-forward do SARIMA.}, label={lst:sarima}]
+def treinar_sarima(serie, order=(2,1,2), seasonal_order=(1,0,1,30)):
+    modelo = SARIMAX(
+        serie,
+        order=order,
+        seasonal_order=seasonal_order,
+        enforce_stationarity=False,
+        enforce_invertibility=False,
+    )
+    return modelo.fit(disp=False)
+
+def prever_sarima_walk_forward(modelo, test, horizonte=7):
+    """Emite previsoes walk-forward para cada origem temporal do teste."""
+    previsoes = []
+    for i in range(len(test) - horizonte + 1):
+        fc = modelo.get_forecast(steps=horizonte)
+        previsoes.append(fc.predicted_mean.iloc[-1])
+        modelo = modelo.append(test.iloc[i:i+1], refit=False)
+    return pd.Series(previsoes, index=test.index[horizonte-1:])
+\end{lstlisting}
+
+\section{Modelo XGBoost}
+
+\begin{lstlisting}[language=Python, caption={Treinamento do XGBoost com regularização.}, label={lst:xgboost}]
+def treinar_xgboost(X_train, y_train, params=None):
+    params = params or XGBOOST_PARAMS
+    modelo = XGBRegressor(**params)
+    modelo.fit(X_train, y_train)
+    return modelo
+
+def preparar_xy_xgboost(df_features, horizonte=7):
+    """Desloca a variavel-alvo em h dias e separa X/y."""
+    df = df_features.copy()
+    df["target"] = df["cota_adotada"].shift(-horizonte)
+    df = df.dropna(subset=["target"])
+    y = df["target"]
+    X = df.drop(columns=["target", "cota_adotada"])
+    return X, y, X.columns.tolist()
+\end{lstlisting}
+
+\section{Modelo LSTM}
+
+\begin{lstlisting}[language=Python, caption={Construção e treinamento da LSTM univariada.}, label={lst:lstm}]
+def construir_lstm(n_passos=30, n_horizonte=7,
+                   unidades=(128, 64), dropout=0.2):
+    modelo = Sequential([
+        LSTM(unidades[0], return_sequences=True,
+             input_shape=(n_passos, 1)),
+        Dropout(dropout),
+        LSTM(unidades[1]),
+        Dropout(dropout),
+        Dense(n_horizonte),
+    ])
+    modelo.compile(optimizer="adam", loss="mse")
+    return modelo
+
+def treinar_lstm(modelo, X_train, y_train,
+                 X_val, y_val, epochs=100, batch_size=32):
+    historico = modelo.fit(
+        X_train, y_train,
+        validation_data=(X_val, y_val),
+        epochs=epochs,
+        batch_size=batch_size,
+        verbose=0,
+        callbacks=[
+            EarlyStopping(patience=10, restore_best_weights=True)
+        ],
+    )
+    return modelo, historico
+\end{lstlisting}
+
+% =============================================================================
+% APÊNDICE E – Protocolo de Avaliação e Testes Estatísticos
+% =============================================================================
+\chapter{Protocolo de Avaliação e Testes Estatísticos}
+\label{chap:apendiceE}
+
+Este apêndice apresenta as rotinas de \textit{baseline}, validação cruzada
+temporal, teste de Diebold-Mariano, análise SHAP e construção de intervalos
+de previsão.
+
+\section{Baseline de persistência}
+
+\begin{lstlisting}[language=Python, caption={Baseline de persistência.}, label={lst:baseline}]
+def prever_persistencia(serie, horizonte=7):
+    """Previsao ingenua: cota em t+h = cota observada em t."""
+    return serie.shift(horizonte).dropna()
+\end{lstlisting}
+
+\section{Validação cruzada temporal}
+
+\begin{lstlisting}[language=Python, caption={Validação cruzada temporal com 5 folds.}, label={lst:tscv}]
+from sklearn.model_selection import TimeSeriesSplit
+
+def validacao_cruzada_temporal(X, y, n_splits=5):
+    tscv = TimeSeriesSplit(n_splits=n_splits)
+    resultados = []
+    for train_idx, test_idx in tscv.split(X):
+        X_tr, X_te = X.iloc[train_idx], X.iloc[test_idx]
+        y_tr, y_te = y.iloc[train_idx], y.iloc[test_idx]
+        modelo = treinar_xgboost(X_tr, y_tr)
+        y_pred = modelo.predict(X_te)
+        resultados.append(avaliar_xgboost(y_te.values, y_pred))
+    return pd.DataFrame(resultados)
+\end{lstlisting}
+
+\section{Teste de Diebold-Mariano}
+
+\begin{lstlisting}[language=Python, caption={Teste de Diebold-Mariano com correção de Newey-West.}, label={lst:dm}]
+from scipy import stats
+
+def diebold_mariano(e1, e2, h=7):
+    """Testa igualdade de acuracia preditiva entre dois modelos."""
+    d = e1**2 - e2**2                 # perda quadratica diferencial
+    n = len(d)
+    media_d = d.mean()
+    # Variancia de longo prazo com correcao de Newey-West
+    gamma0 = (d - media_d).var(ddof=1)
+    var_d = gamma0
+    for k in range(1, h):
+        gamma_k = ((d[k:] - media_d) * (d[:-k] - media_d)).mean()
+        var_d += 2 * (1 - k / h) * gamma_k
+    dm_stat = media_d / np.sqrt(var_d / n)
+    p_valor = 2 * (1 - stats.norm.cdf(abs(dm_stat)))
+    return dm_stat, p_valor
+\end{lstlisting}
+
+\section{Análise SHAP}
+
+\begin{lstlisting}[language=Python, caption={Geração dos valores SHAP para o XGBoost.}, label={lst:shap}]
+import shap
+
+def gerar_shap(modelo_xgb, X_test, feature_names):
+    explainer = shap.TreeExplainer(modelo_xgb)
+    shap_values = explainer.shap_values(X_test)
+    shap.summary_plot(shap_values, X_test,
+                      feature_names=feature_names,
+                      show=False)
+    return shap_values
+\end{lstlisting}
+
+\section{Intervalos de previsão}
+
+\begin{lstlisting}[language=Python, caption={Intervalos de confiança para SARIMA, XGBoost e LSTM.}, label={lst:intervalos}]
+# SARIMA: intervalo analitico
+fc = modelo_sarima.get_forecast(steps=7)
+ic_sarima = fc.conf_int(alpha=0.20)   # 80% de confianca
+
+# XGBoost: regressao quantilica sobre residuos
+modelo_q10 = XGBRegressor(objective="reg:quantileerror",
+                          quantile_alpha=0.10)
+modelo_q90 = XGBRegressor(objective="reg:quantileerror",
+                          quantile_alpha=0.90)
+modelo_q10.fit(X_train, y_train)
+modelo_q90.fit(X_train, y_train)
+
+# LSTM: Monte Carlo Dropout
+def prever_mc_dropout(modelo, X, n_amostras=100):
+    preds = np.array([modelo(X, training=True)
+                      for _ in range(n_amostras)])
+    return preds.mean(axis=0), preds.std(axis=0)
+\end{lstlisting}
+
+% =============================================================================
+% APÊNDICE F – Painel Interativo
+% =============================================================================
+\chapter{Painel Interativo}
+\label{chap:apendiceF}
+
+Este apêndice apresenta trechos da implementação do painel interativo
+desenvolvido em Dash/Plotly, responsável pela visualização dos resultados.
+
+\section{Estrutura geral do layout}
+
+\begin{lstlisting}[language=Python, caption={Componentes principais do painel Dash.}, label={lst:dash_layout}]
+app.layout = dbc.Container([
+    dbc.Row([
+        dbc.Col([html.H2("Rio Madeira"),
+                 html.Div(f"Estacao {ESTACAO}")], md=8),
+        dbc.Col([dbc.Button("Atualizar", id="btn-atualizar")], md=4),
+    ]),
+    dbc.Row([
+        dbc.Col(dcc.DatePickerRange(id="periodo"), md=5),
+        dbc.Col(dcc.Dropdown(id="horizonte",
+            options=[{"label": f"{h} dias", "value": h}
+                     for h in [1, 7, 15, 30]],
+            value=7), md=3),
+    ]),
+    dbc.Row(id="kpis"),
+    dbc.Row([
+        dbc.Col(dcc.Graph(id="grafico-historico"), lg=7),
+        dbc.Col(dcc.Graph(id="grafico-futuro"), lg=5),
+    ]),
+    dbc.Row([
+        dbc.Col(dcc.Graph(id="grafico-comparacao"), lg=8),
+        dbc.Col(html.Div(id="tabela-metricas"), lg=4),
+    ]),
+])
+\end{lstlisting}
+
+\section{Callback do gráfico histórico com faixas de seca}
+
+\begin{lstlisting}[language=Python, caption={Callback do gráfico histórico.}, label={lst:callback}]
+@app.callback(
+    Output("grafico-historico", "figure"),
+    Input("periodo", "start_date"),
+    Input("periodo", "end_date"),
+    Input("series", "value"),
+)
+def atualizar_historico(start, end, series):
+    df = filtrar_historico(start, end)
+    fig = go.Figure()
+
+    if "seca" in (series or []):
+        fig.add_hrect(y0=0, y1=LIMITES["critico"],
+                      fillcolor=VERMELHO, opacity=0.08, line_width=0)
+        fig.add_hrect(y0=LIMITES["critico"], y1=LIMITES["atencao"],
+                      fillcolor=LARANJA, opacity=0.08, line_width=0)
+        fig.add_hrect(y0=LIMITES["atencao"], y1=LIMITES["alerta"],
+                      fillcolor=AMARELO, opacity=0.08, line_width=0)
+
+    fig.add_trace(go.Scatter(
+        x=df.index, y=df["cota_adotada"],
+        mode="lines", name="Cota real",
+        line=dict(color=COR_REAL, width=1.8)))
+
+    fig.update_layout(yaxis_title="Cota (cm)",
+                      xaxis_title="Data",
+                      hovermode="x unified")
+    return fig
+\end{lstlisting}
+
+% -----------------------------------------------------------------------------
+% Para adicionar mais apêndices, copie o bloco abaixo e ajuste letra/titulo
+% -----------------------------------------------------------------------------
+% \chapter{Nome do proximo apendice}
+% \label{chap:apendiceG}
+% Conteudo do novo apendice.
+
+\end{apendicesenv}

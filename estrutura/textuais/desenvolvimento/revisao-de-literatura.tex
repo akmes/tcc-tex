@@ -1,0 +1,200 @@
+\chapter{REVISÃO DE LITERATURA}
+\label{chap:revisao_literatura}
+
+Após a apresentação do problema, dos objetivos e da relevância da previsão de
+cotas do Rio Madeira no Capítulo~\ref{chap:introducao}, este capítulo reúne os
+fundamentos teóricos necessários para compreender a proposta desenvolvida. A
+revisão de literatura contextualiza o monitoramento hidrológico, discute o uso
+de ciência de dados em séries temporais e apresenta os modelos preditivos
+empregados no trabalho.
+
+Inicialmente, são abordados os conceitos de cota, vazão, precipitação e
+monitoramento hidrológico. Em seguida, são discutidos pré-processamento,
+engenharia de atributos, avaliação temporal e métricas de desempenho. São
+apresentados os modelos SARIMA, XGBoost e LSTM, que fundamentam os
+experimentos descritos no capítulo metodológico. Por fim, são discutidos
+trabalhos relacionados que aplicaram essas técnicas à previsão hidrológica,
+situando a contribuição deste trabalho em relação à literatura existente.
+
+Além da comparação pontual por métricas de erro, a literatura recomenda
+testes estatísticos formais para verificar se as diferenças de desempenho
+entre modelos são significativas. O teste de Diebold e Mariano
+\cite{diebold1995} é amplamente utilizado nesse contexto: a partir das
+séries de erros de previsão de dois modelos concorrentes, ele testa a
+hipótese nula de igual acurácia preditiva contra a alternativa de que
+um modelo é significativamente mais preciso que o outro. Por sua
+robustez a distribuições não normais e autocorrelação residual, é
+particularmente adequado a séries hidrológicas.
+
+Sobre interpretabilidade, o método SHAP (\textit{SHapley Additive
+exPlanations}) \cite{lundberg2017} emerge como ferramenta de referência
+para atribuir contribuições individuais de cada atributo às previsões
+de modelos de aprendizado de máquina. Baseado em valores de Shapley da
+teoria dos jogos cooperativos, o SHAP quantifica, de forma aditiva e
+consistente, quanto cada variável de entrada contribuiu para a
+previsão final, permitindo identificar quais atributos hidrológicos
+são mais relevantes para a dinâmica do rio.
+
+\section{Contexto Hidrológico e Monitoramento de Recursos Hídricos}
+\label{sec:contexto_hidrologico}
+
+O monitoramento hidrológico consiste na observação sistemática de variáveis que
+descrevem o comportamento dos recursos hídricos, tais como precipitação, nível
+ou cota e vazão. A cota corresponde à altura do nível da água em relação a uma
+referência local da estação. A vazão representa o volume de água que atravessa
+uma seção do rio em determinado intervalo de tempo, enquanto a precipitação
+expressa a quantidade de chuva registrada em uma localidade.
+
+A interpretação conjunta dessas variáveis contribui para compreender a dinâmica
+de um curso d'água e acompanhar eventos de cheia, vazante e seca. No Brasil, a
+Agência Nacional de Águas e Saneamento Básico (ANA) disponibiliza dados
+hidrológicos por meio do HidroWeb e de serviços de consulta telemétrica. Esses
+serviços oferecem séries de nível, chuva e vazão, incluindo dados adotados e
+dados brutos provenientes das estações de monitoramento \cite{anaHidroWeb}.
+
+Neste trabalho, a variável principal é a cota adotada da estação 15380000,
+situada em Porto Velho--RO, no Rio Madeira. A previsão dessa variável em dias
+futuros pode apoiar o acompanhamento da tendência do nível do rio. Contudo, os
+resultados devem ser interpretados como suporte ao monitoramento, e não como
+substituição da análise de especialistas e órgãos responsáveis.
+
+\section{Ciência de Dados Aplicada à Previsão Hidrológica}
+\label{sec:ciencia_dados_hidrologia}
+
+Séries temporais são observações organizadas segundo uma sequência cronológica.
+Em problemas de previsão, o objetivo é estimar valores futuros utilizando
+informações disponíveis até o instante da previsão. A ordem temporal deve ser
+preservada, pois observações próximas no tempo tendem a apresentar dependência
+entre si \cite{hyndman2021}.
+
+A aplicação de ciência de dados à hidrologia envolve aquisição, armazenamento,
+limpeza e transformação dos dados, além do treinamento e avaliação dos modelos.
+Lacunas, frequências irregulares e valores discrepantes precisam ser tratados
+antes da modelagem. Para algoritmos supervisionados, também é necessário
+transformar a série em atributos informativos, como valores defasados, médias
+móveis, tendências, indicadores sazonais e acumulados de chuva.
+
+A avaliação deve respeitar a sequência cronológica. Divisões aleatórias podem
+permitir que informações futuras influenciem o treinamento e produzam métricas
+otimistas. Por esse motivo, a divisão temporal entre treino e teste e a
+avaliação sequencial são estratégias adequadas para preditores temporais
+\cite{bergmeir2012}.
+
+As métricas RMSE, MAE e $R^2$ são empregadas para avaliar as previsões. RMSE
+penaliza erros elevados com maior intensidade; MAE representa o erro absoluto
+médio na unidade da variável prevista; e $R^2$ expressa a capacidade do modelo
+de explicar a variabilidade observada. O uso conjunto de RMSE e MAE permite
+uma análise mais completa, pois as métricas possuem sensibilidades distintas a
+erros extremos \cite{willmott2005,chai2014}.
+
+\section{Modelos Preditivos para Séries Temporais}
+\label{sec:modelos_preditivos}
+
+Esta seção apresenta os modelos selecionados para o experimento. As abordagens
+possuem características complementares: SARIMA é um modelo estatístico
+univariado; XGBoost é um método de aprendizado de máquina baseado em árvores;
+e LSTM é uma rede neural recorrente capaz de aprender padrões em sequências.
+
+\subsection{SARIMA}
+\label{subsec:fund_sarima}
+
+O SARIMA (\textit{Seasonal Autoregressive Integrated Moving Average}) é uma
+extensão sazonal do ARIMA, apropriada para séries com autocorrelação, tendência
+e padrões cíclicos \cite{boxJenkins1970,hyndman2021}. Sua notação é
+SARIMA$(p,d,q)(P,D,Q)_s$, na qual $p$, $d$ e $q$ representam as ordens
+autorregressiva, de diferenciação e de média móvel; $P$, $D$ e $Q$ representam
+os componentes sazonais; e $s$ representa o período sazonal.
+
+\begin{equation}
+\phi_p(B)\Phi_P(B^s)(1-B)^d(1-B^s)^D y_t =
+\theta_q(B)\Theta_Q(B^s)\varepsilon_t.
+\end{equation}
+
+\subsection{XGBoost}
+\label{subsec:fund_xgboost}
+
+O XGBoost (\textit{Extreme Gradient Boosting}) é uma implementação de
+\textit{gradient boosting} baseada em árvores de decisão. As árvores são
+construídas sequencialmente, de modo que cada nova árvore procura reduzir os
+erros residuais do conjunto anterior \cite{friedman2001,chen2016}. A previsão
+final é dada pela soma das contribuições das árvores:
+
+\begin{equation}
+\hat{y}_i = \sum_{k=1}^{K}f_k(x_i), \qquad f_k \in \mathcal{F}.
+\end{equation}
+
+Essa abordagem é adequada para dados tabulares e permite explorar relações não
+lineares entre atributos temporais, meteorológicos e hidrológicos.
+
+\subsection{LSTM}
+\label{subsec:fund_lstm}
+
+As redes LSTM (\textit{Long Short-Term Memory}) são arquiteturas recorrentes
+desenvolvidas para aprender dependências de longo prazo e reduzir o problema de
+desaparecimento do gradiente em redes recorrentes convencionais
+\cite{hochreiter1997}. Sua estrutura possui mecanismos de entrada,
+esquecimento e saída, que controlam o conteúdo preservado na célula de memória.
+
+Essa capacidade de representar sequências torna a LSTM uma alternativa para
+séries hidrológicas, nas quais valores futuros podem depender de padrões
+acumulados ao longo de vários dias \cite{le2021}. A aplicação prática dos
+modelos apresentados nesta revisão é detalhada no
+Capítulo~\ref{chap:metodologia}.
+
+\section{Trabalhos Relacionados}
+\label{sec:trabalhos_relacionados}
+
+Diversos estudos têm aplicado modelos estatísticos, de aprendizado de máquina
+e de redes neurais à previsão de variáveis hidrológicas, tanto no Brasil
+quanto internacionalmente. Esta seção situa o presente trabalho em relação a
+essa produção, destacando convergências, divergências de desempenho entre
+técnicas e lacunas que justificam a proposta.
+
+No cenário nacional, o SARIMA é amplamente utilizado para previsão de vazões
+médias mensais em bacias brasileiras. De Paula Pinto, Barbosa Lima e Brás
+Zanetti \cite{pinto2015analise} compararam modelos da família ARIMA para o
+Rio Doce, em Colatina (ES), obtendo ajustes satisfatórios para a
+sazonalidade da série. Esses trabalhos reforçam a adequação do SARIMA para
+séries hidrológicas com padrão sazonal definido, característica também
+explorada na estação do Rio Madeira utilizada neste estudo, embora em escala
+diária em vez de mensal.
+
+No âmbito internacional, a comparação entre modelos de aprendizado de
+máquina e redes recorrentes tem produzido resultados heterogêneos, sem um
+vencedor único entre as abordagens. Le et al. \cite{le2021} verificaram que
+modelos baseados em LSTM superaram redes neurais convencionais e
+convolucionais na previsão de vazão da bacia do Rio Vermelho, no Vietnã.
+Danesh et al. \cite{danesh2025comparative} chegaram a conclusão semelhante ao comparar
+danesh2025comparativemodelos de aprendizado de máquina (\textit{random forest}, árvore de decisão
+e $k$-vizinhos mais próximos) com arquiteturas de aprendizado profundo
+(CNN, LSTM e um modelo híbrido CNN-LSTM) em duas estações do Rio McKenzie,
+nos Estados Unidos, nas quais os modelos profundos apresentaram desempenho
+consistentemente superior.
+
+Por outro lado, outros estudos indicam que modelos baseados em árvores podem
+igualar ou superar redes neurais recorrentes, especialmente em horizontes
+curtos. Szczepanek \cite{szczepanek2022} constatou que o XGBoost produziu
+previsões diárias de vazão competitivas em uma bacia montanhosa, quando
+comparado a outras implementações de \textit{gradient boosting}. Hameed et
+al. \cite{hameed2025forecasting} relataram que o XGBoost superou tanto a LSTM quanto o
+\textit{random forest} na previsão mensal de vazão em uma bacia glacial na
+Suíça, inclusive na identificação de pontos de inflexão da série. Prakash e
+Tripura \cite{prakash2026comparative} avaliaram \textit{random forest}, XGBoost e LSTM
+em horizontes de 1 a 30 dias na bacia do Rio Gandak, na Índia, e observaram
+que os três modelos mantiveram bom desempenho no horizonte de um dia, com
+degradação de acurácia à medida que o horizonte de previsão aumentava —
+comportamento semelhante ao que será discutido para o XGBoost no
+Capítulo~\ref{chap:resultados} deste trabalho.
+
+Esse conjunto de estudos evidencia que a superioridade de um modelo depende
+fortemente da bacia, da frequência dos dados e do horizonte de previsão
+avaliado, não havendo consenso sobre a técnica mais adequada para toda
+aplicação hidrológica. Identifica-se, contudo, uma lacuna relevante: poucos
+trabalhos comparam simultaneamente um modelo estatístico clássico (SARIMA),
+um método de aprendizado de máquina baseado em árvores (XGBoost) e uma rede
+neural recorrente (LSTM) sobre a mesma série hidrológica em múltiplos
+horizontes, sobretudo em rios amazônicos de grande porte como o Rio Madeira,
+cuja dinâmica de cheia e vazante possui características distintas das bacias
+estudadas na literatura consultada. É nessa lacuna que o presente trabalho
+se insere, ao integrar as três abordagens sobre dados telemétricos da ANA
+para a estação 15380000, em Porto Velho--RO.

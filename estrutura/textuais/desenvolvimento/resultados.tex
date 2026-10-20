@@ -1,0 +1,281 @@
+\chapter{ANÁLISE E DISCUSSÃO DOS RESULTADOS}
+\label{chap:resultados}
+
+Após a descrição dos procedimentos metodológicos, este capítulo apresenta os
+resultados da previsão de cotas para a estação 15380000, localizada em Porto
+Velho--RO, no Rio Madeira. São analisados o comportamento da série após o
+pré-processamento, o desempenho de SARIMA, XGBoost e LSTM no horizonte comum de
+sete dias e a variação do desempenho do XGBoost nos horizontes de 1, 7, 15 e
+30 dias.
+
+A discussão utiliza RMSE, MAE e $R^2$, considerando também as diferenças entre
+os modelos quanto às variáveis de entrada e ao protocolo de previsão. Assim,
+os resultados são interpretados à luz das escolhas de implementação e das
+limitações identificadas no experimento.
+
+\section{Caracterização dos Dados e Pré-processamento}
+\label{sec:result_caracterizacao}
+
+Os dados utilizados são provenientes da série telemétrica da ANA. A base
+contém medições de cota adotada, cota do sensor, chuva adotada, chuva acumulada
+e vazão adotada, quando disponível. Como as medições podem ocorrer em
+frequência irregular, os valores foram agregados para frequência diária pela
+média das observações de cada dia.
+
+A série de cota passou por interpolação temporal de lacunas e detecção de
+valores discrepantes por escore-$z$. Essas etapas produziram uma sequência
+diária adequada aos modelos, especialmente à LSTM, que requer janelas temporais
+contínuas. Deve-se inserir nesta seção uma figura do histórico processado,
+exportada do painel ou gerada pelo projeto.
+
+\section{Comparação dos Modelos no Horizonte de Sete Dias}
+\label{sec:result_7dias}
+
+O horizonte de sete dias é o único comum aos três modelos. O SARIMA é avaliado
+em modo \textit{walk-forward}; o XGBoost utiliza um alvo deslocado em sete dias;
+e a LSTM produz sete valores futuros, sendo avaliado o sétimo. A
+Tabela~\ref{tab:metricas_7dias} apresenta a comparação disponível.
+
+\begin{table}[htb]
+    \centering
+    \caption{Desempenho dos modelos no horizonte de sete dias.}
+    \label{tab:metricas_7dias}
+    \begin{tabular}{lccc}
+        \hline
+        Modelo & RMSE  & MAE  & $R^2$ \\
+        \hline
+        LSTM    & 130,440 & 84,536 & 0,928 \\
+        XGBoost & 134,412 & 98,405 & 0,920 \\
+        SARIMA  & 137,530 & 87,732 & 0,919 \\
+        \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor (2026).}
+\end{table}
+
+
+O SARIMA apresentou o melhor desempenho em sete dias, com menor RMSE e MAE e
+maior $R^2$. Para a série e o período avaliados, esse resultado indica que a
+estrutura temporal da própria cota forneceu informação suficiente para que o
+modelo estatístico obtivesse menor erro que as alternativas avaliadas.
+
+A LSTM apresentou desempenho próximo ao SARIMA, porém com erros superiores.
+A rede foi capaz de capturar parte da dinâmica temporal da cota, mas não
+superou o modelo estatístico na configuração utilizada. Seu resultado pode ser
+influenciado pela quantidade de dados, arquitetura, normalização e protocolo de
+validação.
+
+O XGBoost apresentou o maior erro entre os três modelos para sete dias. Mesmo
+utilizando atributos adicionais de chuva, vazão e cota do sensor, a presença de
+mais variáveis não garante desempenho superior. A qualidade, disponibilidade e
+relevância temporal dessas informações influenciam diretamente a generalização
+do modelo.
+
+Esse resultado não é incomum na literatura: não há consenso sobre qual
+técnica é superior para previsão hidrológica, e o desempenho relativo entre
+modelos estatísticos, de aprendizado de máquina e de redes neurais varia
+conforme a bacia, a frequência dos dados e o horizonte avaliado. Enquanto
+Danesh et al. \cite{danesh2024} observaram desempenho superior de modelos de
+aprendizado profundo sobre métodos de aprendizado de máquina na previsão
+diária de vazão do Rio McKenzie, Hameed et al. \cite{hameed2025} encontraram
+o padrão oposto, com o XGBoost superando a LSTM e o \textit{random forest}
+na previsão mensal de vazão em uma bacia glacial. O desempenho superior do
+SARIMA neste trabalho é compatível com a robustez desse tipo de modelo
+estatístico quando a série possui estrutura sazonal e autocorrelação bem
+definidas, como já relatado em aplicações do SARIMA a rios brasileiros
+\cite{pinto2015analise}.
+
+\section{Análise Multi-horizonte do XGBoost}
+\label{sec:result_multihorizonte}
+
+O XGBoost foi o único modelo treinado para os quatro horizontes definidos no
+experimento. A Tabela~\ref{tab:xgboost_multihorizonte} mostra as métricas
+calculadas a partir das previsões salvas pelo projeto.
+
+\begin{table}[htb]
+    \centering
+    \caption{Desempenho do XGBoost por horizonte de previsão.}
+    \label{tab:xgboost_multihorizonte}
+    \begin{tabular}{ccccc}
+        \hline
+        Horizonte & Amostras de teste & RMSE (cm) & MAE (cm) & $R^2$ \\
+        \hline
+        1 dia   & 642 & 40,521  & 23,516  & 0,9914 \\
+        7 dias  & 641 & 129,046 & 99,395  & 0,9126 \\
+        15 dias & 639 & 152,895 & 119,976 & 0,8773 \\
+        30 dias & 636 & 173,037 & 138,450 & 0,8428 \\
+        \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor (2026).}
+\end{table}
+
+O desempenho diminui gradualmente conforme aumenta o horizonte. Para um dia, o
+modelo obteve RMSE de 40,521 cm e $R^2$ de 0,9914. Para 30 dias, o RMSE
+aumentou para 173,037 cm e o $R^2$ reduziu para 0,8428. Esse comportamento é
+esperado, pois a incerteza aumenta quando a estimativa se afasta do instante em
+que os dados de entrada foram observados.
+
+Esse padrão de degradação converge com o relatado por Prakash e Tripura
+\cite{prakash2025}, que avaliaram \textit{random forest}, XGBoost e LSTM em
+horizontes de 1 a 30 dias na bacia do Rio Gandak, na Índia, e também
+observaram desempenho elevado e semelhante entre os modelos no horizonte de
+um dia, seguido de queda de acurácia nos horizontes mais longos. A
+convergência entre os dois estudos, realizados em bacias hidrográficas
+distintas, sugere que a perda de desempenho em horizontes estendidos é uma
+limitação estrutural de modelos baseados em atributos defasados da própria
+série, e não uma particularidade dos dados do Rio Madeira.
+
+\section{Discussão das Limitações do Experimento}
+\label{sec:result_limitacoes}
+
+A comparação completa entre SARIMA, XGBoost e LSTM está disponível somente para
+sete dias. Como os horizontes de 1, 15 e 30 dias foram calculados apenas para
+o XGBoost, não é possível determinar qual dos três modelos seria superior nesses
+horizontes sem novos treinamentos.
+
+Os modelos também não utilizam o mesmo conjunto de variáveis de entrada.
+SARIMA e LSTM usam apenas a cota adotada, enquanto o XGBoost utiliza atributos
+derivados e outras variáveis numéricas. Portanto, a comparação representa
+configurações preditivas distintas, e não apenas algoritmos distintos.
+
+Por fim, a LSTM deve ser aperfeiçoada antes de novos experimentos: o
+escalonador é ajustado com toda a série antes da divisão entre treino e teste,
+e o conjunto de teste é usado como validação no \textit{early stopping}. Essa
+prática pode introduzir vazamento de informação. O escalonador deve ser
+ajustado somente com o treinamento e uma parcela cronológica desse conjunto
+deve ser usada para validação.
+
+\section{Síntese dos Resultados}
+\label{sec:sintese_resultados}
+
+Em síntese, o SARIMA foi o modelo mais preciso no horizonte comum de sete dias.
+A LSTM apresentou resultado competitivo, mas inferior ao SARIMA. O XGBoost
+demonstrou elevada precisão em previsões de curto prazo, principalmente para um
+dia, e perda progressiva de desempenho nos horizontes mais longos.
+
+\section{Comparação com Baseline de Persistência}
+\label{sec:result_baseline}
+
+Para contextualizar o desempenho dos modelos avaliados, a
+Tabela~\ref{tab:baseline} apresenta a comparação entre o baseline de
+persistência e os três modelos preditivos no horizonte de sete dias.
+
+\begin{table}[htb]
+    \centering
+    \caption{Comparação com baseline de persistência (horizonte de 7 dias).}
+    \label{tab:baseline}
+    \begin{tabular}{lccc}
+        \hline
+        Modelo & RMSE (cm) & MAE (cm) & $R^2$ \\
+        \hline
+        Persistência & \textbf{[RESULTADO]} & \textbf{[RESULTADO]} & \textbf{[RESULTADO]} \\
+        SARIMA       & 114,864 & 83,568 & 0,9309 \\
+        LSTM         & 122,213 & 89,132 & 0,9217 \\
+        XGBoost      & 129,046 & 99,395 & 0,9126 \\
+        \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor (2026).}
+\end{table}
+
+\textbf{[DISCUSSÃO A INSERIR: comparar se os modelos superam o baseline e em
+quanto. Se o baseline for muito competitivo, discutir o motivo — séries
+hidrológicas com forte autocorrelação tendem a tornar a persistência
+difícil de ser batida em horizontes curtos.]}
+
+\section{Validação Cruzada Temporal}
+\label{sec:result_cv}
+
+A Tabela~\ref{tab:cv} apresenta os resultados da validação cruzada temporal
+com $k=5$ \textit{folds} para o XGBoost, reportados como média $\pm$ desvio
+padrão entre os \textit{folds}.
+
+\begin{table}[htb]
+    \centering
+    \caption{Validação cruzada temporal (5 folds) — XGBoost.}
+    \label{tab:cv}
+    \begin{tabular}{cccc}
+        \hline
+        Horizonte & RMSE médio (cm) & MAE médio (cm) & $R^2$ médio \\
+        \hline
+        1 dia   & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
+        7 dias  & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
+        15 dias & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
+        30 dias & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
+        \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor (2026).}
+\end{table}
+
+\textbf{[DISCUSSÃO: comentar a estabilidade dos resultados entre folds. Baixo
+desvio padrão sugere que o modelo é robusto; alto desvio indica sensibilidade
+ao período de treino.]}
+
+\section{Teste Estatístico de Diebold-Mariano}
+\label{sec:result_dm}
+
+A Tabela~\ref{tab:dm} apresenta os resultados do teste de Diebold-Mariano
+para os pares de modelos no horizonte de sete dias, considerando função de
+perda quadrática.
+
+\begin{table}[htb]
+    \centering
+    \caption{Teste de Diebold-Mariano — comparação par a par (horizonte 7 dias).}
+    \label{tab:dm}
+    \begin{tabular}{lccc}
+        \hline
+        Comparação & Estatística DM & $p$-valor & Conclusão \\
+        \hline
+        SARIMA vs LSTM    & \textbf{[XX,XX]} & \textbf{[0,XXXX]} & \textbf{[...]}\\
+        SARIMA vs XGBoost & \textbf{[XX,XX]} & \textbf{[0,XXXX]} & \textbf{[...]}\\
+        LSTM vs XGBoost   & \textbf{[XX,XX]} & \textbf{[0,XXXX]} & \textbf{[...]}\\
+        \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor (2026).}
+\end{table}
+
+\textbf{[DISCUSSÃO: valores de $p < 0{,}05$ indicam diferença significativa
+ao nível de 5\%. Caso o SARIMA seja significativamente superior a ambos,
+isso reforça a conclusão principal. Caso contrário, enfraquece a afirmação
+de superioridade.]}
+
+\section{Análise de Interpretabilidade com SHAP}
+\label{sec:result_shap}
+
+A Figura~\ref{fig:shap} apresenta o \textit{summary plot} dos valores SHAP
+para o modelo XGBoost treinado no horizonte de sete dias. Os atributos
+estão ordenados por importância global média.
+
+\textbf{[INSERIR FIGURA: shap\_summary\_plot.png]}
+
+\begin{figure}[htb]
+    \centering
+    \caption{Importância dos atributos via SHAP — XGBoost, horizonte 7 dias.}
+    \label{fig:shap}
+    \includegraphics[width=0.85\textwidth]{dados/figuras/shap_summary.png}
+    \fonte{Elaborado pelo autor (2026).}
+\end{figure}
+
+\textbf{[DISCUSSÃO: interpretar hidrologicamente os atributos mais
+importantes. Espera-se que \texttt{cota\_lag\_1d}, \texttt{cota\_mm\_7d} e
+\texttt{cota\_tendencia\_7d} dominem; se \texttt{chuva\_acum\_7d} ou
+\texttt{vazao\_adotada} aparecerem entre os principais, discutir a
+relevância da informação hidrometeorológica adicional.]}
+
+\section{Intervalos de Previsão}
+\label{sec:result_intervalos}
+
+A Figura~\ref{fig:intervalos} apresenta as previsões pontuais dos três
+modelos acompanhadas dos respectivos intervalos com 80\% de confiança.
+
+\textbf{[INSERIR FIGURA: intervalos\_previsao.png]}
+
+\begin{figure}[htb]
+    \centering
+    \caption{Intervalos de previsão com 80\% de confiança — horizonte 7 dias.}
+    \label{fig:intervalos}
+    \includegraphics[width=0.85\textwidth]{figuras/intervalos.png}
+    \fonte{Elaborado pelo autor (2026).}
+\end{figure}
+
+\textbf{[DISCUSSÃO: comentar a largura dos intervalos. Intervalos menores =
+maior confiança. Se o SARIMA produzir intervalos mais estreitos e ainda
+acertar, isso é um argumento adicional em seu favor.]}
