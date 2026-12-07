@@ -37,21 +37,20 @@ e a LSTM produz sete valores futuros, sendo avaliado o sétimo. A
 Tabela~\ref{tab:metricas_7dias} apresenta a comparação disponível.
 
 \begin{table}[htb]
-    \centering
-    \caption{Desempenho dos modelos no horizonte de sete dias.}
-    \label{tab:metricas_7dias}
-    \begin{tabular}{lccc}
-        \hline
-        Modelo & RMSE  & MAE  & $R^2$ \\
-        \hline
-        LSTM    & 130,440 & 84,536 & 0,928 \\
-        XGBoost & 134,412 & 98,405 & 0,920 \\
-        SARIMA  & 137,530 & 87,732 & 0,919 \\
-        \hline
-    \end{tabular}
-    \fonte{Elaborado pelo autor (2026).}
+	\centering
+	\caption{Desempenho dos modelos no horizonte de sete dias.}
+	\label{tab:metricas_7dias}
+	\begin{tabular}{lccc}
+		\hline
+		Modelo & RMSE (cm) & MAE (cm) & $R^2$ \\
+		\hline
+		SARIMA  & 114,864 & 83,568 & 0,9309 \\
+		LSTM    & 122,213 & 89,132 & 0,9217 \\
+		XGBoost & 129,046 & 99,395 & 0,9126 \\
+		\hline
+	\end{tabular}
+	\fonte{Elaborado pelo autor (2026).}
 \end{table}
-
 
 O SARIMA apresentou o melhor desempenho em sete dias, com menor RMSE e MAE e
 maior $R^2$. Para a série e o período avaliados, esse resultado indica que a
@@ -82,7 +81,7 @@ na previsão mensal de vazão em uma bacia glacial. O desempenho superior do
 SARIMA neste trabalho é compatível com a robustez desse tipo de modelo
 estatístico quando a série possui estrutura sazonal e autocorrelação bem
 definidas, como já relatado em aplicações do SARIMA a rios brasileiros
-\cite{pinto2015analise}.
+\cite{depaulapinto2015}.
 
 \section{Análise Multi-horizonte do XGBoost}
 \label{sec:result_multihorizonte}
@@ -92,20 +91,20 @@ experimento. A Tabela~\ref{tab:xgboost_multihorizonte} mostra as métricas
 calculadas a partir das previsões salvas pelo projeto.
 
 \begin{table}[htb]
-    \centering
-    \caption{Desempenho do XGBoost por horizonte de previsão.}
-    \label{tab:xgboost_multihorizonte}
-    \begin{tabular}{ccccc}
-        \hline
-        Horizonte & Amostras de teste & RMSE (cm) & MAE (cm) & $R^2$ \\
-        \hline
-        1 dia   & 642 & 40,521  & 23,516  & 0,9914 \\
-        7 dias  & 641 & 129,046 & 99,395  & 0,9126 \\
-        15 dias & 639 & 152,895 & 119,976 & 0,8773 \\
-        30 dias & 636 & 173,037 & 138,450 & 0,8428 \\
-        \hline
-    \end{tabular}
-    \fonte{Elaborado pelo autor (2026).}
+	\centering
+	\caption{Desempenho do XGBoost por horizonte de previsão.}
+	\label{tab:xgboost_multihorizonte}
+	\begin{tabular}{ccccc}
+		\hline
+		Horizonte & Amostras de teste & RMSE (cm) & MAE (cm) & $R^2$ \\
+		\hline
+		1 dia   & 642 & 40,521  & 23,516  & 0,9914 \\
+		7 dias  & 641 & 129,046 & 99,395  & 0,9126 \\
+		15 dias & 639 & 152,895 & 119,976 & 0,8773 \\
+		30 dias & 636 & 173,037 & 138,450 & 0,8428 \\
+		\hline
+	\end{tabular}
+	\fonte{Elaborado pelo autor (2026).}
 \end{table}
 
 O desempenho diminui gradualmente conforme aumenta o horizonte. Para um dia, o
@@ -151,131 +150,3 @@ Em síntese, o SARIMA foi o modelo mais preciso no horizonte comum de sete dias.
 A LSTM apresentou resultado competitivo, mas inferior ao SARIMA. O XGBoost
 demonstrou elevada precisão em previsões de curto prazo, principalmente para um
 dia, e perda progressiva de desempenho nos horizontes mais longos.
-
-\section{Comparação com Baseline de Persistência}
-\label{sec:result_baseline}
-
-Para contextualizar o desempenho dos modelos avaliados, a
-Tabela~\ref{tab:baseline} apresenta a comparação entre o baseline de
-persistência e os três modelos preditivos no horizonte de sete dias.
-
-\begin{table}[htb]
-    \centering
-    \caption{Comparação com baseline de persistência (horizonte de 7 dias).}
-    \label{tab:baseline}
-    \begin{tabular}{lccc}
-        \hline
-        Modelo & RMSE (cm) & MAE (cm) & $R^2$ \\
-        \hline
-        Persistência & \textbf{[RESULTADO]} & \textbf{[RESULTADO]} & \textbf{[RESULTADO]} \\
-        SARIMA       & 114,864 & 83,568 & 0,9309 \\
-        LSTM         & 122,213 & 89,132 & 0,9217 \\
-        XGBoost      & 129,046 & 99,395 & 0,9126 \\
-        \hline
-    \end{tabular}
-    \fonte{Elaborado pelo autor (2026).}
-\end{table}
-
-\textbf{[DISCUSSÃO A INSERIR: comparar se os modelos superam o baseline e em
-quanto. Se o baseline for muito competitivo, discutir o motivo — séries
-hidrológicas com forte autocorrelação tendem a tornar a persistência
-difícil de ser batida em horizontes curtos.]}
-
-\section{Validação Cruzada Temporal}
-\label{sec:result_cv}
-
-A Tabela~\ref{tab:cv} apresenta os resultados da validação cruzada temporal
-com $k=5$ \textit{folds} para o XGBoost, reportados como média $\pm$ desvio
-padrão entre os \textit{folds}.
-
-\begin{table}[htb]
-    \centering
-    \caption{Validação cruzada temporal (5 folds) — XGBoost.}
-    \label{tab:cv}
-    \begin{tabular}{cccc}
-        \hline
-        Horizonte & RMSE médio (cm) & MAE médio (cm) & $R^2$ médio \\
-        \hline
-        1 dia   & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
-        7 dias  & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
-        15 dias & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
-        30 dias & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[XX,XX]} $\pm$ \textbf{[X,XX]} & \textbf{[0,XXXX]} \\
-        \hline
-    \end{tabular}
-    \fonte{Elaborado pelo autor (2026).}
-\end{table}
-
-\textbf{[DISCUSSÃO: comentar a estabilidade dos resultados entre folds. Baixo
-desvio padrão sugere que o modelo é robusto; alto desvio indica sensibilidade
-ao período de treino.]}
-
-\section{Teste Estatístico de Diebold-Mariano}
-\label{sec:result_dm}
-
-A Tabela~\ref{tab:dm} apresenta os resultados do teste de Diebold-Mariano
-para os pares de modelos no horizonte de sete dias, considerando função de
-perda quadrática.
-
-\begin{table}[htb]
-    \centering
-    \caption{Teste de Diebold-Mariano — comparação par a par (horizonte 7 dias).}
-    \label{tab:dm}
-    \begin{tabular}{lccc}
-        \hline
-        Comparação & Estatística DM & $p$-valor & Conclusão \\
-        \hline
-        SARIMA vs LSTM    & \textbf{[XX,XX]} & \textbf{[0,XXXX]} & \textbf{[...]}\\
-        SARIMA vs XGBoost & \textbf{[XX,XX]} & \textbf{[0,XXXX]} & \textbf{[...]}\\
-        LSTM vs XGBoost   & \textbf{[XX,XX]} & \textbf{[0,XXXX]} & \textbf{[...]}\\
-        \hline
-    \end{tabular}
-    \fonte{Elaborado pelo autor (2026).}
-\end{table}
-
-\textbf{[DISCUSSÃO: valores de $p < 0{,}05$ indicam diferença significativa
-ao nível de 5\%. Caso o SARIMA seja significativamente superior a ambos,
-isso reforça a conclusão principal. Caso contrário, enfraquece a afirmação
-de superioridade.]}
-
-\section{Análise de Interpretabilidade com SHAP}
-\label{sec:result_shap}
-
-A Figura~\ref{fig:shap} apresenta o \textit{summary plot} dos valores SHAP
-para o modelo XGBoost treinado no horizonte de sete dias. Os atributos
-estão ordenados por importância global média.
-
-\textbf{[INSERIR FIGURA: shap\_summary\_plot.png]}
-
-\begin{figure}[htb]
-    \centering
-    \caption{Importância dos atributos via SHAP — XGBoost, horizonte 7 dias.}
-    \label{fig:shap}
-    \includegraphics[width=0.85\textwidth]{dados/figuras/shap_summary.png}
-    \fonte{Elaborado pelo autor (2026).}
-\end{figure}
-
-\textbf{[DISCUSSÃO: interpretar hidrologicamente os atributos mais
-importantes. Espera-se que \texttt{cota\_lag\_1d}, \texttt{cota\_mm\_7d} e
-\texttt{cota\_tendencia\_7d} dominem; se \texttt{chuva\_acum\_7d} ou
-\texttt{vazao\_adotada} aparecerem entre os principais, discutir a
-relevância da informação hidrometeorológica adicional.]}
-
-\section{Intervalos de Previsão}
-\label{sec:result_intervalos}
-
-A Figura~\ref{fig:intervalos} apresenta as previsões pontuais dos três
-modelos acompanhadas dos respectivos intervalos com 80\% de confiança.
-
-\textbf{[INSERIR FIGURA: intervalos\_previsao.png]}
-
-\begin{figure}[htb]
-    \centering
-    \caption{Intervalos de previsão com 80\% de confiança — horizonte 7 dias.}
-    \label{fig:intervalos}
-    \includegraphics[width=0.85\textwidth]{figuras/intervalos.png}
-    \fonte{Elaborado pelo autor (2026).}
-\end{figure}
-
-\textbf{[DISCUSSÃO: comentar a largura dos intervalos. Intervalos menores =
-maior confiança. Se o SARIMA produzir intervalos mais estreitos e ainda
-acertar, isso é um argumento adicional em seu favor.]}

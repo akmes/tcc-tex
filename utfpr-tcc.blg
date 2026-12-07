@@ -1,0 +1,87 @@
+This is BibTeX, Version 0.99e (TeX Live 2026)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: utfpr-tcc.aux
+A level-1 auxiliary file: estrutura/pre-textuais/resumo.aux
+A level-1 auxiliary file: estrutura/pre-textuais/abstract.aux
+A level-1 auxiliary file: estrutura/pre-textuais/listas/listas-ilustracoes/lista-figuras.aux
+A level-1 auxiliary file: estrutura/pre-textuais/listas/listas-ilustracoes/lista-quadros.aux
+A level-1 auxiliary file: estrutura/pre-textuais/listas/lista-tabelas.aux
+A level-1 auxiliary file: estrutura/pre-textuais/listas/lista-siglas.aux
+A level-1 auxiliary file: estrutura/pre-textuais/listas/lista-simbolos.aux
+A level-1 auxiliary file: estrutura/pre-textuais/listas/listas-diversas/lista-algoritmos.aux
+A level-1 auxiliary file: estrutura/pre-textuais/sumario.aux
+A level-1 auxiliary file: estrutura/textuais/introducao.aux
+A level-1 auxiliary file: estrutura/textuais/desenvolvimento/revisao-de-literatura.aux
+A level-1 auxiliary file: estrutura/textuais/desenvolvimento/metodologia.aux
+A level-1 auxiliary file: estrutura/textuais/desenvolvimento/resultados.aux
+A level-1 auxiliary file: estrutura/textuais/conclusao.aux
+A level-1 auxiliary file: estrutura/pos-textuais/referencias.aux
+The style file: abntex2-alf.bst
+A level-1 auxiliary file: estrutura/pos-textuais/apendices.aux
+A level-1 auxiliary file: estrutura/pos-textuais/anexos.aux
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated wiz_functions (elt_size=4) to 9000 items from 6000.
+Database file #1: abntex2-options.bib
+Database file #2: ./base-referencias.bib
+Warning--I didn't find a database entry for "danesh2024"
+Warning--I didn't find a database entry for "hameed2025"
+Warning--I didn't find a database entry for "depaulapinto2015"
+Warning--I didn't find a database entry for "prakash2025"
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated glb_str_ptr (elt_size=4) to 20 items from 10.
+Reallocated global_strs (elt_size=200001) to 20 items from 10.
+Reallocated glb_str_end (elt_size=4) to 20 items from 10.
++---------------------------------------------------------+
+| Estilo bibliográfico abntex2-alf.bst versão v-1.9.7           |
+| Em caso de dúvidas ou problemas com este estilo procure |
+| http://www.abntex.net.br/                               |
++---------------------------------------------------------+
+You've used 27 entries,
+            6714 wiz_defined-function locations,
+            1365 strings with 14491 characters,
+and the built_in function-call counts, 24980 in all, are:
+= -- 2333
+> -- 707
+< -- 285
++ -- 533
+- -- 213
+* -- 1701
+:= -- 3117
+add.period$ -- 73
+call.type$ -- 28
+change.case$ -- 253
+chr.to.int$ -- 85
+cite$ -- 21
+duplicate$ -- 1638
+empty$ -- 1557
+format.name$ -- 1007
+if$ -- 5685
+int.to.chr$ -- 5
+int.to.str$ -- 3
+missing$ -- 443
+newline$ -- 111
+num.names$ -- 105
+pop$ -- 546
+preamble$ -- 1
+purify$ -- 105
+quote$ -- 0
+skip$ -- 1966
+stack$ -- 1
+substring$ -- 1137
+swap$ -- 745
+text.length$ -- 49
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 2
+warning$ -- 0
+while$ -- 172
+width$ -- 0
+write$ -- 353
+(There were 4 warnings)

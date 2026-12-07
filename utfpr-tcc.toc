@@ -1,0 +1,76 @@
+\changetocdepth {4}
+\babel@toc {brazil}{}\relax 
+\contentsline {chapter}{\chapternumberline {1}INTRODUÇÃO}{1}{chapter.1}%
+\contentsline {chapter}{\chapternumberline {2}REVISÃO DE LITERATURA}{3}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Contexto Hidrológico e Monitoramento de Recursos Hídricos}{3}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Ciência de Dados Aplicada à Previsão Hidrológica}{4}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Modelos Preditivos para Séries Temporais}{5}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}SARIMA}{5}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}XGBoost}{5}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}LSTM}{5}{subsection.2.3.3}%
+\contentsline {section}{\numberline {2.4}Trabalhos Relacionados}{6}{section.2.4}%
+\contentsline {chapter}{\chapternumberline {3}METODOLOGIA}{8}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Delineamento da Pesquisa}{8}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Coleta e Tratamento de Dados}{8}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Fonte dos Dados}{8}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Estruturação do Banco de Dados}{9}{subsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.2.3}Aquisição dos Dados via API da ANA}{9}{subsection.3.2.3}%
+\contentsline {subsection}{\numberline {3.2.4}Limpeza e Tratamento de Lacunas}{10}{subsection.3.2.4}%
+\contentsline {subsection}{\numberline {3.2.5}Detecção de Outliers}{10}{subsection.3.2.5}%
+\contentsline {subsection}{\numberline {3.2.6}Construção do Índice de Seca}{11}{subsection.3.2.6}%
+\contentsline {subsection}{\numberline {3.2.7}Engenharia de Atributos e Variáveis de Modelagem}{11}{subsection.3.2.7}%
+\contentsline {subsection}{\numberline {3.2.8}Modelagem: variáveis de entrada e variável-alvo}{12}{subsection.3.2.8}%
+\contentsline {section}{\numberline {3.3}Modelagem Preditiva}{12}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}SARIMA}{12}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}XGBoost}{13}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}LSTM}{14}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.3.4}Divisão Treino/Teste e Protocolo de Avaliação}{14}{subsection.3.3.4}%
+\contentsline {subsection}{\numberline {3.3.5}Baseline de Persistência}{15}{subsection.3.3.5}%
+\contentsline {subsection}{\numberline {3.3.6}Validação Cruzada Temporal}{15}{subsection.3.3.6}%
+\contentsline {subsection}{\numberline {3.3.7}Teste Estatístico de Diebold-Mariano}{15}{subsection.3.3.7}%
+\contentsline {subsection}{\numberline {3.3.8}Análise de Interpretabilidade com SHAP}{16}{subsection.3.3.8}%
+\contentsline {subsection}{\numberline {3.3.9}Intervalos de Previsão}{16}{subsection.3.3.9}%
+\contentsline {section}{\numberline {3.4}Painel Interativo}{16}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Ferramentas e Tecnologias Utilizadas}{17}{section.3.5}%
+\contentsline {chapter}{\chapternumberline {4}ANÁLISE E DISCUSSÃO DOS RESULTADOS}{18}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Caracterização dos Dados e Pré-processamento}{18}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Comparação dos Modelos no Horizonte de Sete Dias}{18}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Análise Multi-horizonte do XGBoost}{19}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Discussão das Limitações do Experimento}{20}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Síntese dos Resultados}{20}{section.4.5}%
+\contentsline {chapter}{\chapternumberline {5}CONSIDERAÇÕES FINAIS}{21}{chapter.5}%
+\contentsline {chapter}{Refer\^encias}{23}{chapter*.20}%
+\vspace {\cftbeforepartskip }
+\renewcommand *{\cftappendixname }{AP\^ENDICE \space }
+\contentsline {part}{Ap\^endices}{25}{section*.21}%
+\contentsline {appendix}{\chapternumberline {A}Esquema do Banco de Dados}{26}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Tabela de estações fluviométricas}{26}{appendix.A.1}%
+\contentsline {section}{\numberline {A.2}Tabela de séries históricas}{26}{appendix.A.2}%
+\contentsline {section}{\numberline {A.3}Tabelas de apoio}{27}{appendix.A.3}%
+\contentsline {appendix}{\chapternumberline {B}Pipeline de Coleta de Dados}{29}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Autenticação e renovação de token}{29}{appendix.B.1}%
+\contentsline {section}{\numberline {B.2}Consulta à API da ANA}{29}{appendix.B.2}%
+\contentsline {section}{\numberline {B.3}Persistência idempotente no banco}{30}{appendix.B.3}%
+\contentsline {appendix}{\chapternumberline {C}Pré-processamento e Engenharia de Atributos}{32}{appendix.C}%
+\contentsline {section}{\numberline {C.1}Limpeza e reamostragem diária}{32}{appendix.C.1}%
+\contentsline {section}{\numberline {C.2}Construção do índice ordinal de seca}{32}{appendix.C.2}%
+\contentsline {section}{\numberline {C.3}Engenharia de atributos para o XGBoost}{33}{appendix.C.3}%
+\contentsline {section}{\numberline {C.4}Sequências deslizantes para a LSTM}{34}{appendix.C.4}%
+\contentsline {appendix}{\chapternumberline {D}Implementação dos Modelos Preditivos}{35}{appendix.D}%
+\contentsline {section}{\numberline {D.1}Modelo SARIMA}{35}{appendix.D.1}%
+\contentsline {section}{\numberline {D.2}Modelo XGBoost}{35}{appendix.D.2}%
+\contentsline {section}{\numberline {D.3}Modelo LSTM}{36}{appendix.D.3}%
+\contentsline {appendix}{\chapternumberline {E}Protocolo de Avaliação e Testes Estatísticos}{37}{appendix.E}%
+\contentsline {section}{\numberline {E.1}Baseline de persistência}{37}{appendix.E.1}%
+\contentsline {section}{\numberline {E.2}Validação cruzada temporal}{37}{appendix.E.2}%
+\contentsline {section}{\numberline {E.3}Teste de Diebold-Mariano}{37}{appendix.E.3}%
+\contentsline {section}{\numberline {E.4}Análise SHAP}{38}{appendix.E.4}%
+\contentsline {section}{\numberline {E.5}Intervalos de previsão}{38}{appendix.E.5}%
+\contentsline {appendix}{\chapternumberline {F}Painel Interativo}{39}{appendix.F}%
+\contentsline {section}{\numberline {F.1}Estrutura geral do layout}{39}{appendix.F.1}%
+\contentsline {section}{\numberline {F.2}Callback do gráfico histórico com faixas de seca}{39}{appendix.F.2}%
+\cftinsert {AAA}
+\renewcommand *{\cftappendixname }{ANEXO \space }
+\contentsline {part}{Anexos}{41}{section*.22}%
+\contentsline {appendix}{\chapternumberline {A}Nome do anexo}{42}{appendix.anexochapback.1}%
+\contentsline {appendix}{\chapternumberline {B}Nome do outro anexo}{43}{appendix.anexochapback.2}%
