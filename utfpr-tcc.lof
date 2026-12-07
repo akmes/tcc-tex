@@ -1,1 +1,6 @@
 \babel@toc {brazil}{}\relax 
+\contentsline {figure}{\numberline {1}{\ignorespaces Painel interativo para consulta de dados, previsões e métricas da estação 15380000.}}{19}{figure.caption.17}%
+\contentsline {figure}{\numberline {2}{\ignorespaces Cotas observadas e previsões dos modelos no horizonte de sete dias, no período comum de 22 de julho de 2024 a 21 de outubro de 2026 ($n=781$).}}{22}{figure.caption.19}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Diagnóstico dos resíduos do modelo SARIMA.}}{24}{figure.caption.20}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Degradação da acurácia do XGBoost conforme o horizonte de previsão.}}{25}{figure.caption.22}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Importância dos atributos via SHAP — XGBoost, horizonte 7 dias.}}{26}{figure.caption.23}%

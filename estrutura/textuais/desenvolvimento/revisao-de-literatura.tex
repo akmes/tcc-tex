@@ -18,39 +18,42 @@ situando a contribuição deste trabalho em relação à literatura existente.
 
 Além da comparação pontual por métricas de erro, a literatura recomenda
 testes estatísticos formais para verificar se as diferenças de desempenho
-entre modelos são significativas. O teste de Diebold e Mariano
-\cite{diebold1995} é amplamente utilizado nesse contexto: a partir das
-séries de erros de previsão de dois modelos concorrentes, ele testa a
-hipótese nula de igual acurácia preditiva contra a alternativa de que
-um modelo é significativamente mais preciso que o outro. Por sua
-robustez a distribuições não normais e autocorrelação residual, é
-particularmente adequado a séries hidrológicas.
+entre modelos são estatisticamente significativas \cite{demsar2006,hyndman2021}.
+O teste de Diebold e Mariano \cite{diebold1995} é amplamente utilizado nesse
+contexto: a partir das séries de erros de previsão de dois modelos concorrentes,
+ele testa a hipótese nula de igual acurácia preditiva contra a alternativa de
+que um modelo é significativamente mais preciso que o outro. Por sua robustez
+a distribuições não normais e autocorrelação residual, o teste é particularmente
+adequado à comparação de previsões em séries temporais.
 
 Sobre interpretabilidade, o método SHAP (\textit{SHapley Additive
 exPlanations}) \cite{lundberg2017} emerge como ferramenta de referência
-para atribuir contribuições individuais de cada atributo às previsões
-de modelos de aprendizado de máquina. Baseado em valores de Shapley da
-teoria dos jogos cooperativos, o SHAP quantifica, de forma aditiva e
-consistente, quanto cada variável de entrada contribuiu para a
-previsão final, permitindo identificar quais atributos hidrológicos
-são mais relevantes para a dinâmica do rio.
+para atribuir contribuições individuais de cada atributo às previsões de
+modelos de aprendizado de máquina. Baseado em valores de Shapley da teoria dos
+jogos cooperativos, o SHAP quantifica, de forma aditiva e consistente, quanto
+cada variável de entrada contribui para a previsão final. Assim, permite
+identificar os atributos mais relevantes e oferecer transparência a modelos
+baseados em árvores e redes neurais \cite{lundberg2020,molnar2022}.
 
 \section{Contexto Hidrológico e Monitoramento de Recursos Hídricos}
 \label{sec:contexto_hidrologico}
 
 O monitoramento hidrológico consiste na observação sistemática de variáveis que
 descrevem o comportamento dos recursos hídricos, tais como precipitação, nível
-ou cota e vazão. A cota corresponde à altura do nível da água em relação a uma
-referência local da estação. A vazão representa o volume de água que atravessa
-uma seção do rio em determinado intervalo de tempo, enquanto a precipitação
-expressa a quantidade de chuva registrada em uma localidade.
+ou cota e vazão \cite{tucci2009}. A cota corresponde à altura do nível da água
+medida em relação a uma referência de nível local da estação fluviométrica
+\cite{santos2001}. Por sua vez, a vazão representa o volume de água que
+atravessa uma seção transversal do rio em determinado intervalo de tempo,
+enquanto a precipitação expressa a lâmina de chuva registrada em uma localidade
+\cite{collischonn2015}.
 
 A interpretação conjunta dessas variáveis contribui para compreender a dinâmica
-de um curso d'água e acompanhar eventos de cheia, vazante e seca. No Brasil, a
-Agência Nacional de Águas e Saneamento Básico (ANA) disponibiliza dados
-hidrológicos por meio do HidroWeb e de serviços de consulta telemétrica. Esses
-serviços oferecem séries de nível, chuva e vazão, incluindo dados adotados e
-dados brutos provenientes das estações de monitoramento \cite{anaHidroWeb}.
+de um curso d'água e acompanhar eventos de cheia, vazante e seca
+\cite{gestaoAguaBrasil2001}. No Brasil, a Agência Nacional de Águas e
+Saneamento Básico (ANA) disponibiliza dados hidrológicos por meio do HidroWeb e
+de serviços de consulta telemétrica. Esses serviços oferecem séries de nível,
+chuva e vazão, incluindo dados consistidos (adotados) e dados brutos provenientes
+das estações de monitoramento \cite{anaHidroWeb}.
 
 Neste trabalho, a variável principal é a cota adotada da estação 15380000,
 situada em Porto Velho--RO, no Rio Madeira. A previsão dessa variável em dias
@@ -61,18 +64,19 @@ substituição da análise de especialistas e órgãos responsáveis.
 \section{Ciência de Dados Aplicada à Previsão Hidrológica}
 \label{sec:ciencia_dados_hidrologia}
 
-Séries temporais são observações organizadas segundo uma sequência cronológica.
-Em problemas de previsão, o objetivo é estimar valores futuros utilizando
-informações disponíveis até o instante da previsão. A ordem temporal deve ser
-preservada, pois observações próximas no tempo tendem a apresentar dependência
-entre si \cite{hyndman2021}.
+Séries temporais são observações organizadas segundo uma sequência cronológica
+\cite{morettin2018}. Em problemas de previsão, o objetivo é estimar valores
+futuros utilizando informações disponíveis até o instante da previsão. A ordem
+temporal deve ser preservada, pois observações próximas no tempo tendem a
+apresentar dependência entre si \cite{hyndman2021}.
 
 A aplicação de ciência de dados à hidrologia envolve aquisição, armazenamento,
 limpeza e transformação dos dados, além do treinamento e avaliação dos modelos.
 Lacunas, frequências irregulares e valores discrepantes precisam ser tratados
-antes da modelagem. Para algoritmos supervisionados, também é necessário
-transformar a série em atributos informativos, como valores defasados, médias
-móveis, tendências, indicadores sazonais e acumulados de chuva.
+antes da modelagem \cite{shen2018}. Para algoritmos supervisionados, também é
+necessário transformar a série em atributos informativos, como valores
+defasados, médias móveis, tendências, indicadores sazonais e acumulados de
+chuva \cite{bontempi2013}.
 
 A avaliação deve respeitar a sequência cronológica. Divisões aleatórias podem
 permitir que informações futuras influenciem o treinamento e produzam métricas
@@ -85,15 +89,18 @@ penaliza erros elevados com maior intensidade; MAE representa o erro absoluto
 médio na unidade da variável prevista; e $R^2$ expressa a capacidade do modelo
 de explicar a variabilidade observada. O uso conjunto de RMSE e MAE permite
 uma análise mais completa, pois as métricas possuem sensibilidades distintas a
-erros extremos \cite{willmott2005,chai2014}.
+erros extremos \cite{chai2014,willmott2005}.
 
 \section{Modelos Preditivos para Séries Temporais}
 \label{sec:modelos_preditivos}
 
 Esta seção apresenta os modelos selecionados para o experimento. As abordagens
-possuem características complementares: SARIMA é um modelo estatístico
-univariado; XGBoost é um método de aprendizado de máquina baseado em árvores;
-e LSTM é uma rede neural recorrente capaz de aprender padrões em sequências.
+possuem características metodológicas complementares: o SARIMA é um modelo
+estatístico univariado voltado à captura de autocorrelações e padrões sazonais;
+o XGBoost é um método de aprendizado de máquina baseado no impulsionamento por
+gradiente em árvores de decisão; e a LSTM é uma arquitetura de rede neural
+recorrente projetada para aprender dependências de longo prazo em sequências
+temporais \cite{boxJenkins1970,chen2016,hochreiter1997}.
 
 \subsection{SARIMA}
 \label{subsec:fund_sarima}
@@ -116,7 +123,7 @@ os componentes sazonais; e $s$ representa o período sazonal.
 O XGBoost (\textit{Extreme Gradient Boosting}) é uma implementação de
 \textit{gradient boosting} baseada em árvores de decisão. As árvores são
 construídas sequencialmente, de modo que cada nova árvore procura reduzir os
-erros residuais do conjunto anterior \cite{friedman2001,chen2016}. A previsão
+erros residuais do conjunto anterior \cite{chen2016,friedman2001}. A previsão
 final é dada pela soma das contribuições das árvores:
 
 \begin{equation}
@@ -151,10 +158,12 @@ essa produção, destacando convergências, divergências de desempenho entre
 técnicas e lacunas que justificam a proposta.
 
 No cenário nacional, o SARIMA é amplamente utilizado para previsão de vazões
-médias mensais em bacias brasileiras. De Paula Pinto, Barbosa Lima e Brás
-Zanetti \cite{pinto2015analise} compararam modelos da família ARIMA para o
-Rio Doce, em Colatina (ES), obtendo ajustes satisfatórios para a
-sazonalidade da série. Esses trabalhos reforçam a adequação do SARIMA para
+médias mensais em bacias brasileiras. Pinto, Lima e Zanetti
+\cite{pinto2015analise} compararam modelos da família ARIMA para o Rio Doce,
+em Colatina (ES), obtendo ajustes satisfatórios para a sazonalidade da série.
+Como o estudo trata de vazão média mensal, sua contribuição para esta pesquisa
+é metodológica; não se trata de uma validação direta para a previsão diária de
+cotas. Esses trabalhos reforçam a adequação do SARIMA para
 séries hidrológicas com padrão sazonal definido, característica também
 explorada na estação do Rio Madeira utilizada neste estudo, embora em escala
 diária em vez de mensal.
@@ -164,10 +173,10 @@ máquina e redes recorrentes tem produzido resultados heterogêneos, sem um
 vencedor único entre as abordagens. Le et al. \cite{le2021} verificaram que
 modelos baseados em LSTM superaram redes neurais convencionais e
 convolucionais na previsão de vazão da bacia do Rio Vermelho, no Vietnã.
-Danesh et al. \cite{danesh2025comparative} chegaram a conclusão semelhante ao comparar
-danesh2025comparativemodelos de aprendizado de máquina (\textit{random forest}, árvore de decisão
+Danesh et al. \cite{danesh2025comparative} chegaram a uma conclusão semelhante ao comparar
+modelos de aprendizado de máquina (\textit{random forest}, árvore de decisão
 e $k$-vizinhos mais próximos) com arquiteturas de aprendizado profundo
-(CNN, LSTM e um modelo híbrido CNN-LSTM) em duas estações do Rio McKenzie,
+(Rede Neural Convolucional (CNN), LSTM e um modelo híbrido CNN-LSTM) em duas estações do Rio McKenzie,
 nos Estados Unidos, nas quais os modelos profundos apresentaram desempenho
 consistentemente superior.
 

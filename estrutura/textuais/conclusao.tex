@@ -5,9 +5,11 @@ Este capítulo encerra o trabalho a partir dos resultados apresentados e discuti
 
 O trabalho teve como objetivo desenvolver uma solução computacional para a previsão da cota do Rio Madeira, utilizando dados hidrológicos da estação 15380000, localizada em Porto Velho--RO. Para alcançar esse objetivo, foram integradas diferentes etapas, incluindo a coleta e o armazenamento dos dados, o pré-processamento das séries temporais, a construção de atributos, o treinamento dos modelos preditivos e a visualização dos resultados por meio de um painel interativo.
 
-Foram avaliadas três abordagens de previsão: SARIMA, XGBoost e LSTM. Considerando o horizonte comum de sete dias, o SARIMA apresentou o melhor desempenho, com RMSE de 114,864 cm, MAE de 83,568 cm e $R^2$ de 0,9309. A LSTM apresentou desempenho próximo, porém inferior ao SARIMA, enquanto o XGBoost apresentou o maior erro nesse horizonte. Esse resultado indica que, para a série temporal e o período analisados, as informações relacionadas à própria evolução da cota foram suficientes para que o modelo estatístico apresentasse maior precisão entre as abordagens avaliadas.
+Foram avaliadas três abordagens de previsão: SARIMA, XGBoost e LSTM. Considerando as 781 datas comuns ao horizonte de sete dias, a LSTM apresentou o melhor desempenho, com RMSE de 110,863 cm, MAE de 78,029 cm e $R^2$ de 0,9478. O SARIMA obteve o segundo melhor desempenho (RMSE de 123,174 cm), seguido pelo XGBoost (RMSE de 141,957 cm). Esse resultado sugere que, para a série temporal e o período analisados, a LSTM foi capaz de representar adequadamente dependências temporais da cota.
 
-A avaliação do XGBoost em diferentes horizontes de previsão evidenciou uma redução de desempenho à medida que aumenta a distância temporal da previsão. Para um dia à frente, o modelo apresentou RMSE de 40,521 cm e $R^2$ de 0,9914. Para o horizonte de 30 dias, por outro lado, o RMSE aumentou para 173,037 cm, enquanto o $R^2$ foi reduzido para 0,8428. Esse comportamento é compatível com o aumento da incerteza associado a previsões realizadas para horizontes temporais mais longos.
+Embora as métricas indiquem bom ajuste relativo, o RMSE de aproximadamente 1,11 m e o MAE de 0,78 m da LSTM exigem interpretação operacional cuidadosa. O sistema deve ser utilizado como apoio ao monitoramento e à análise técnica, pois a aceitação do erro para alertas depende de tolerâncias que precisam ser definidas pelos órgãos responsáveis pela gestão hídrica.
+
+A avaliação do XGBoost em diferentes horizontes de previsão evidenciou uma redução de desempenho à medida que aumenta a distância temporal da previsão. Para um dia à frente, o modelo apresentou RMSE de 49,880 cm e $R^2$ de 0,9895. Para o horizonte de 30 dias, por outro lado, o RMSE aumentou para 192,742 cm, enquanto o $R^2$ foi reduzido para 0,8393. Esse comportamento é compatível com o aumento da incerteza associado a previsões realizadas para horizontes temporais mais longos.
 
 Como principal contribuição, o trabalho apresenta uma arquitetura integrada
 para o monitoramento hidrológico, capaz de organizar dados provenientes da
@@ -18,32 +20,28 @@ métricas de desempenho e as previsões futuras, constituindo uma base para
 estudos posteriores e para o desenvolvimento de ferramentas de apoio ao
 acompanhamento das condições hidrológicas do Rio Madeira.
 
-Do ponto de vista metodológico, o trabalho também contribui ao demonstrar
-a aplicação integrada de: (i) um \textit{baseline} de persistência, para
-contextualizar o ganho real dos modelos; (ii) validação cruzada temporal,
-para avaliar a robustez das estimativas; (iii) o teste estatístico de
-Diebold-Mariano, para verificar a significância das diferenças de
-desempenho entre modelos; (iv) a análise SHAP, para interpretar quais
-atributos hidrológicos mais influenciam as previsões do XGBoost; e (v)
-intervalos de previsão, para quantificar a incerteza associada a cada
-estimativa. Esses elementos, em conjunto, elevam o rigor analítico do
-trabalho e aproximam a avaliação das práticas recomendadas na literatura
-recente de previsão de séries temporais hidrológicas.
+Do ponto de vista metodológico, o trabalho também incorpora uma análise SHAP
+para interpretar a contribuição dos atributos utilizados pelo XGBoost. Como
+extensões do estudo, o \textit{baseline} de persistência, a validação cruzada
+temporal, o teste de Diebold--Mariano e os intervalos de previsão podem ser
+calculados para complementar a avaliação da acurácia e da incerteza dos
+modelos.
 
 Apesar dos avanços, o estudo ainda apresenta limitações. A comparação
 completa entre SARIMA, XGBoost e LSTM permanece restrita ao horizonte de
-sete dias, embora a validação cruzada temporal tenha sido aplicada apenas
-ao XGBoost. Além disso, os modelos não utilizam o mesmo conjunto de
+sete dias. Além disso, os modelos não utilizam o mesmo conjunto de
 variáveis de entrada, o que deve ser considerado na interpretação dos
-resultados comparativos. No caso da LSTM, persiste a limitação relacionada
-ao protocolo de validação, uma vez que a normalização dos dados é ajustada
-antes da divisão entre os conjuntos de treinamento e teste, e o conjunto
-de teste é utilizado durante a validação no processo de treinamento.
+resultados comparativos. No caso da LSTM, a avaliação foi corrigida com
+divisão cronológica entre treino, validação e teste, além do ajuste do
+escalonador somente com os dados de treino. Permanecem, contudo,
+oportunidades de testar arquiteturas e configurações alternativas. A ausência
+de \textit{baseline} de persistência, teste de Diebold--Mariano, validação
+cruzada temporal completa e intervalos de previsão também impede afirmar
+superioridade estatística ou adoção autônoma do modelo em decisões críticas.
 
 Como possibilidades de continuidade, recomenda-se: a aplicação da
 validação cruzada temporal e do teste de Diebold-Mariano também ao SARIMA
-e à LSTM; a correção do protocolo de normalização da LSTM, ajustando o
-escalonador apenas com dados de treinamento; a adoção de um conjunto
+e à LSTM; a adoção de um conjunto
 comum de atributos para todos os modelos, viabilizando comparações
 estritamente controladas; a incorporação de variáveis meteorológicas
 adicionais (temperatura, umidade, evapotranspiração); a aplicação da

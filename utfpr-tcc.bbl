@@ -5,38 +5,112 @@
 \providecommand{\abntbstabout}[1]{}
 \abntbstabout{v-1.9.7 }
 
+\bibitem[{AG\^ENCIA NACIONAL DE \`AGUAS E SANEAMENTO B\'ASICO}
+  2026]{anaRioMadeira2026}
+\abntrefinfo{{AG\^ENCIA NACIONAL DE \`AGUAS E SANEAMENTO B\'ASICO}}{{AG\^ENCIA
+  NACIONAL DE \`AGUAS E SANEAMENTO B\'ASICO}}{2026}
+{{AG\^ENCIA NACIONAL DE \`AGUAS E SANEAMENTO B\'ASICO}. \textbf{Rio Madeira:
+  saiba mais}. 2026.
+Dispon{\'\i}vel em:
+  \url{https://www.gov.br/ana/pt-br/sala-de-situacao/rio-madeira/saiba-mais}.
+  Acesso em: 7 dez. 2026.}
+
+\bibitem[Aggarwal 2017]{aggarwal2017}
+\abntrefinfo{Aggarwal}{AGGARWAL}{2017}
+{AGGARWAL, C.~C. \textbf{Outlier Analysis}. 2. ed. Cham: Springer, 2017.}
+
+\bibitem[{Agência Nacional de Águas e Saneamento Básico}
+  2024]{anaBoletimAmazonas2024}
+\abntrefinfo{{Agência Nacional de Águas e Saneamento Básico}}{{Agência
+  Nacional de Águas e Saneamento Básico}}{2024}
+{{Agência Nacional de Águas e Saneamento Básico}. \textbf{Acompanhamento da
+  Bacia do Rio Amazonas: boletim diário}. 2024.
+Dispon{\'\i}vel em:
+  \url{https://www.gov.br/ana/pt-br/sala-de-situacao/rio-amazonas/boletins/diario/boletim\_01\_amazonas\_publica-14.pdf}.}
+
 \bibitem[{Agência Nacional de Águas e Saneamento Básico} 2026]{anaHidroWeb}
-\abntrefinfo{{Agência Nacional de Águas e Saneamento Básico}}{{Agência Nacional de Águas e Saneamento Básico}}{2026}
-{{Agência Nacional de Águas e Saneamento Básico}. \textbf{Hidro Webservice: documentação da API}. 2026.
-Dispon{\'\i}vel em: \url{https://www.ana.gov.br/hidrowebservice/swagger-ui/index.html}.}
+\abntrefinfo{{Agência Nacional de Águas e Saneamento Básico}}{{Agência
+  Nacional de Águas e Saneamento Básico}}{2026}
+{{Agência Nacional de Águas e Saneamento Básico}. \textbf{Hidro Webservice:
+  documentação da API}. 2026.
+Dispon{\'\i}vel em:
+  \url{https://www.ana.gov.br/hidrowebservice/swagger-ui/index.html}.}
+
+\bibitem[Barichivich et al. 2018]{barichivich2018}
+\abntrefinfo{Barichivich et al.}{BARICHIVICH et al.}{2018}
+{BARICHIVICH, J. et al. Recent intensification of amazon flooding extremes
+  driven by strengthened {Walker} circulation.
+\textbf{Science Advances}, v.~4, n.~9, p. eaat8785, 2018.}
 
 \bibitem[Bergmeir e Ben{\'i}tez 2012]{bergmeir2012}
 \abntrefinfo{Bergmeir e Ben{\'i}tez}{BERGMEIR; BEN{\'I}TEZ}{2012}
-{BERGMEIR, C.; BEN{\'I}TEZ, J.~M. On the use of cross-validation for time series predictor evaluation.
+{BERGMEIR, C.; BEN{\'I}TEZ, J.~M. On the use of cross-validation for time
+  series predictor evaluation.
 \textbf{Information Sciences}, v.~191, p. 192--213, 2012.}
+
+\bibitem[Bontempi, Taieb e Borgne 2013]{bontempi2013}
+\abntrefinfo{Bontempi, Taieb e Borgne}{BONTEMPI; TAIEB; BORGNE}{2013}
+{BONTEMPI, G.; TAIEB, S.~B.; BORGNE, Y.-A. L. Machine learning strategies for
+  time series forecasting. In:  AUFDERHEIDE, M.; ZIMáNYI, E. (Ed.).
+  \textbf{Business Intelligence: Second European Summer School, eBISS 2012}.
+  Berlin: Springer, 2013. p. 62--77.}
 
 \bibitem[Box e Jenkins 1970]{boxJenkins1970}
 \abntrefinfo{Box e Jenkins}{BOX; JENKINS}{1970}
-{BOX, G. E.~P.; JENKINS, G.~M. \textbf{Time Series Analysis: Forecasting and Control}. San Francisco: Holden-Day, 1970.}
+{BOX, G. E.~P.; JENKINS, G.~M. \textbf{Time Series Analysis: Forecasting and
+  Control}. San Francisco: Holden-Day, 1970.}
 
 \bibitem[Chai e Draxler 2014]{chai2014}
 \abntrefinfo{Chai e Draxler}{CHAI; DRAXLER}{2014}
-{CHAI, T.; DRAXLER, R.~R. Root mean square error (rmse) or mean absolute error (mae)? --- arguments against avoiding rmse in the literature.
+{CHAI, T.; DRAXLER, R.~R. Root mean square error (rmse) or mean absolute error
+  (mae)? --- arguments against avoiding rmse in the literature.
 \textbf{Geoscientific Model Development}, v.~7, n.~3, p. 1247--1250, 2014.}
+
+\bibitem[Chandola, Banerjee e Kumar 2009]{chandola2009}
+\abntrefinfo{Chandola, Banerjee e Kumar}{CHANDOLA; BANERJEE; KUMAR}{2009}
+{CHANDOLA, V.; BANERJEE, A.; KUMAR, V. Anomaly detection: A survey.
+\textbf{ACM Computing Surveys}, v.~41, n.~3, p. 1--58, 2009.}
 
 \bibitem[Chen e Guestrin 2016]{chen2016}
 \abntrefinfo{Chen e Guestrin}{CHEN; GUESTRIN}{2016}
-{CHEN, T.; GUESTRIN, C. Xgboost: A scalable tree boosting system. In:  \textbf{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}. [S.l.: s.n.], 2016. p. 785--794.}
+{CHEN, T.; GUESTRIN, C. Xgboost: A scalable tree boosting system. In:
+  \textbf{Proceedings of the 22nd ACM SIGKDD International Conference on
+  Knowledge Discovery and Data Mining}. [S.l.: s.n.], 2016. p. 785--794.}
+
+\bibitem[Collischonn e Dornelles 2015]{collischonn2015}
+\abntrefinfo{Collischonn e Dornelles}{COLLISCHONN; DORNELLES}{2015}
+{COLLISCHONN, W.; DORNELLES, F. \textbf{Hidrologia para engenharia e ciências
+  ambientais}. 2. ed. Porto Alegre: ABRH, 2015.}
 
 \bibitem[Danesh et al. 2025]{danesh2025comparative}
 \abntrefinfo{Danesh et al.}{DANESH et al.}{2025}
-{DANESH, M. et al. A comparative assessment of machine learning and deep learning models for the daily river streamflow forecasting.
+{DANESH, M. et al. A comparative assessment of machine learning and deep
+  learning models for the daily river streamflow forecasting.
 \textbf{Water Resources Management}, v.~39, n.~4, p. 1911--1930, 2025.}
+
+\bibitem[Demšar 2006]{demsar2006}
+\abntrefinfo{Demšar}{DEMšAR}{2006}
+{DEMšAR, J. Statistical comparisons of classifiers over multiple data sets.
+\textbf{Journal of Machine Learning Research}, v.~7, p. 1--30, 2006.}
 
 \bibitem[Diebold e Mariano 1995]{diebold1995}
 \abntrefinfo{Diebold e Mariano}{DIEBOLD; MARIANO}{1995}
 {DIEBOLD, F.~X.; MARIANO, R.~S. Comparing predictive accuracy.
-\textbf{Journal of Business \& Economic Statistics}, v.~13, n.~3, p. 253--263, 1995.}
+\textbf{Journal of Business \& Economic Statistics}, v.~13, n.~3, p. 253--263,
+  1995.}
+
+\bibitem[Espinoza et al. 2024]{espinoza2024}
+\abntrefinfo{Espinoza et al.}{ESPINOZA et al.}{2024}
+{ESPINOZA, J.-C. et al. The new record of drought and warmth in the {Amazon} in
+  2023 related to regional and global climatic features.
+\textbf{Scientific Reports}, v.~14, p.~8107, 2024.}
+
+\bibitem[Fiebrich et al. 2010]{fiebrich2010}
+\abntrefinfo{Fiebrich et al.}{FIEBRICH et al.}{2010}
+{FIEBRICH, C.~A. et al. Quality assurance procedures for mesoscale
+  meteorological data.
+\textbf{Journal of Atmospheric and Oceanic Technology}, v.~27, n.~10, p.
+  1565--1582, 2010.}
 
 \bibitem[Friedman 2001]{friedman2001}
 \abntrefinfo{Friedman}{FRIEDMAN}{2001}
@@ -45,7 +119,8 @@ Dispon{\'\i}vel em: \url{https://www.ana.gov.br/hidrowebservice/swagger-ui/index
 
 \bibitem[Hameed et al. 2025]{hameed2025forecasting}
 \abntrefinfo{Hameed et al.}{HAMEED et al.}{2025}
-{HAMEED, M.~M. et al. Forecasting monthly runoff in a glacierized catchment: A comparison of extreme gradient boosting (xgboost) and deep learning models.
+{HAMEED, M.~M. et al. Forecasting monthly runoff in a glacierized catchment: A
+  comparison of extreme gradient boosting (xgboost) and deep learning models.
 \textbf{PLOS ONE}, v.~20, n.~5, p. e0321008, 2025.}
 
 \bibitem[Hochreiter e Schmidhuber 1997]{hochreiter1997}
@@ -55,57 +130,128 @@ Dispon{\'\i}vel em: \url{https://www.ana.gov.br/hidrowebservice/swagger-ui/index
 
 \bibitem[Hyndman e Athanasopoulos 2021]{hyndman2021}
 \abntrefinfo{Hyndman e Athanasopoulos}{HYNDMAN; ATHANASOPOULOS}{2021}
-{HYNDMAN, R.~J.; ATHANASOPOULOS, G. \textbf{Forecasting: Principles and Practice}. 3. ed. Melbourne: OTexts, 2021. Dispon{\'\i}vel em: \url{https://otexts.com/fpp3/}.}
+{HYNDMAN, R.~J.; ATHANASOPOULOS, G. \textbf{Forecasting: Principles and
+  Practice}. 3. ed. Melbourne: OTexts, 2021. Dispon{\'\i}vel em:
+  \url{https://otexts.com/fpp3/}.}
 
 \bibitem[Le et al. 2021]{le2021}
 \abntrefinfo{Le et al.}{LE et al.}{2021}
-{LE, X.-H. et al. Comparison of deep learning techniques for river streamflow forecasting.
+{LE, X.-H. et al. Comparison of deep learning techniques for river streamflow
+  forecasting.
 \textbf{IEEE Access}, v.~9, p. 71805--71820, 2021.}
 
 \bibitem[Lima, Doria e Freitas 2012]{Lima2012}
 \abntrefinfo{Lima, Doria e Freitas}{LIMA; DORIA; FREITAS}{2012}
-{LIMA, M. A.~L.; DORIA, C. R. d.~C.; FREITAS, C. E. d.~C. Pescarias artesanais em comunidades ribeirinhas na amaz{\^o}nia brasileira: perfil socioecon{\^o}mico, conflitos e cen{\'a}rio da atividade.
+{LIMA, M. A.~L.; DORIA, C. R. d.~C.; FREITAS, C. E. d.~C. Pescarias artesanais
+  em comunidades ribeirinhas na amaz{\^o}nia brasileira: perfil
+  socioecon{\^o}mico, conflitos e cen{\'a}rio da atividade.
 \textbf{Ambiente \& Sociedade}, v.~15, n.~2, p. 73--90, maio/ago. 2012.
 Dispon{\'\i}vel em: \url{https://doi.org/10.1590/S1414-753X2012000200005}.}
 
+\bibitem[Loon 2015]{vanloon2015}
+\abntrefinfo{Loon}{LOON}{2015}
+{LOON, A.~F. V. Hydrological drought explained.
+\textbf{Wiley Interdisciplinary Reviews: Water}, v.~2, n.~4, p. 359--392,
+  2015.}
+
+\bibitem[Lundberg et al. 2020]{lundberg2020}
+\abntrefinfo{Lundberg et al.}{LUNDBERG et al.}{2020}
+{LUNDBERG, S.~M. et al. From local explanations to global understanding with
+  explainable {AI} for trees.
+\textbf{Nature Machine Intelligence}, v.~2, n.~1, p. 56--67, 2020.}
+
 \bibitem[Lundberg e Lee 2017]{lundberg2017}
 \abntrefinfo{Lundberg e Lee}{LUNDBERG; LEE}{2017}
-{LUNDBERG, S.~M.; LEE, S.-I. A unified approach to interpreting model predictions. In:  \textbf{Advances in Neural Information Processing Systems}. [S.l.: s.n.], 2017. v.~30, p. 4765--4774.}
+{LUNDBERG, S.~M.; LEE, S.-I. A unified approach to interpreting model
+  predictions. In:  \textbf{Advances in Neural Information Processing Systems}.
+  [S.l.: s.n.], 2017. v.~30, p. 4765--4774.}
 
 \bibitem[Marengo et al. 2024]{Marengo2024}
 \abntrefinfo{Marengo et al.}{MARENGO et al.}{2024}
 {MARENGO, J.~A. et al. The drought of amazonia in 2023-2024.
-\textbf{American Journal of Climate Change}, v.~13, n.~3, p. 567--597, set. 2024.
+\textbf{American Journal of Climate Change}, v.~13, n.~3, p. 567--597, set.
+  2024.
 Dispon{\'\i}vel em: \url{https://doi.org/10.4236/ajcc.2024.133026}.}
 
 \bibitem[Mendes et al. 2024]{Mendes2024}
 \abntrefinfo{Mendes et al.}{MENDES et al.}{2024}
-{MENDES, V.~A. et al. Condi{\c{c}}{\~a}o de sa{\'u}de infanto-juvenil em comunidades ribeirinhas na amaz{\^o}nia brasileira: estudo transversal.
-\textbf{Cadernos de Sa{\'u}de Coletiva}, v.~32, n.~1, p. e32010234, jan./mar. 2024.
+{MENDES, V.~A. et al. Condi{\c{c}}{\~a}o de sa{\'u}de infanto-juvenil em
+  comunidades ribeirinhas na amaz{\^o}nia brasileira: estudo transversal.
+\textbf{Cadernos de Sa{\'u}de Coletiva}, v.~32, n.~1, p. e32010234, jan./mar.
+  2024.
 Dispon{\'\i}vel em: \url{https://doi.org/10.1590/1414-462X202432010234}.}
+
+\bibitem[Molnar 2022]{molnar2022}
+\abntrefinfo{Molnar}{MOLNAR}{2022}
+{MOLNAR, C. \textbf{Interpretable Machine Learning: A Guide for Making Black
+  Box Models Explainable}. 2. ed. Munich: Independently published, 2022.
+  Dispon{\'\i}vel em:
+  \url{https://christophm.github.io/interpretable-ml-book/}. Acesso em: 5 dez.
+  2026.}
+
+\bibitem[Morettin e Toloi 2018]{morettin2018}
+\abntrefinfo{Morettin e Toloi}{MORETTIN; TOLOI}{2018}
+{MORETTIN, P.~A.; TOLOI, C. M. d.~C. \textbf{Análise de séries temporais:
+  modelos lineares univariados}. 3. ed. São Paulo: Blucher, 2018.}
+
+\bibitem[Pavão e Nascimento 2019]{pavao2019}
+\abntrefinfo{Pavão e Nascimento}{PAVãO; NASCIMENTO}{2019}
+{PAVãO, B. B.~M.; NASCIMENTO, E.~P. do. Crise hídrica como unidade analítica
+  sobre a regulação das águas brasileiras.
+\textbf{Desenvolvimento e Meio Ambiente}, v.~52, 2019.}
 
 \bibitem[Pinto, Lima e Zanetti 2015]{pinto2015analise}
 \abntrefinfo{Pinto, Lima e Zanetti}{PINTO; LIMA; ZANETTI}{2015}
-{PINTO, W. d.~P.; LIMA, G.~B.; ZANETTI, J.~B. Análise comparativa de modelos de séries temporais para modelagem e previsão de regimes de vazões médias mensais do rio doce, colatina - espírito santo.
+{PINTO, W. d.~P.; LIMA, G.~B.; ZANETTI, J.~B. Análise comparativa de modelos
+  de séries temporais para modelagem e previsão de regimes de vazões médias
+  mensais do rio doce, colatina - espírito santo.
 \textbf{Ciência e Natura}, v.~37, n.~3, 2015.}
 
 \bibitem[Prakash e Tripura 2026]{prakash2026comparative}
 \abntrefinfo{Prakash e Tripura}{PRAKASH; TRIPURA}{2026}
-{PRAKASH, R.; TRIPURA, J. Comparative insights into short-term streamflow forecasting in navigating urban flood risks.
+{PRAKASH, R.; TRIPURA, J. Comparative insights into short-term streamflow
+  forecasting in navigating urban flood risks.
 \textbf{Water Management}, v.~179, n.~4, p. 161--176, 2026.}
+
+\bibitem[Santos et al. 2001]{santos2001}
+\abntrefinfo{Santos et al.}{SANTOS et al.}{2001}
+{SANTOS, I.~d. et al. \textbf{Hidrometria aplicada}. Curitiba: Instituto de
+  Tecnologia para o Desenvolvimento (LACTEC), 2001.}
+
+\bibitem[Shen 2018]{shen2018}
+\abntrefinfo{Shen}{SHEN}{2018}
+{SHEN, C. A transdisciplinary review of deep learning research and its
+  relevance for water resources scientists.
+\textbf{Water Resources Research}, v.~54, n.~11, p. 8558--8593, 2018.}
 
 \bibitem[Szczepanek 2022]{szczepanek2022}
 \abntrefinfo{Szczepanek}{SZCZEPANEK}{2022}
-{SZCZEPANEK, R. Daily streamflow forecasting in mountainous catchment using xgboost, lightgbm and catboost.
+{SZCZEPANEK, R. Daily streamflow forecasting in mountainous catchment using
+  xgboost, lightgbm and catboost.
 \textbf{Hydrology}, v.~9, n.~12, p.~226, 2022.}
 
-\bibitem[Tucci 2001]{Tucci2001}
-\abntrefinfo{Tucci}{TUCCI}{2001}
-{TUCCI, C. E.~M. \textbf{Gest{\~a}o de recursos h{\'i}dricos}. Porto Alegre: ABRH, 2001.}
+\bibitem[Tallaksen e Lanen 2004]{tallaksen2004}
+\abntrefinfo{Tallaksen e Lanen}{TALLAKSEN; LANEN}{2004}
+{TALLAKSEN, L.~M.; LANEN, H. A.~J. V. (Ed.). \textbf{Hydrological Drought:
+  Processes and Estimation Methods for Streamflow and Groundwater}. Amsterdam:
+  Elsevier, 2004.}
+
+\bibitem[Tucci 2009]{tucci2009}
+\abntrefinfo{Tucci}{TUCCI}{2009}
+{TUCCI, C. E.~M. \textbf{Hidrologia: ciência e aplicação}. 4. ed. Porto
+  Alegre: Editora da UFRGS/ABRH, 2009.}
+
+\bibitem[Tucci, Hespanhol e Netto 2001]{gestaoAguaBrasil2001}
+\abntrefinfo{Tucci, Hespanhol e Netto}{TUCCI; HESPANHOL; NETTO}{2001}
+{TUCCI, C. E.~M.; HESPANHOL, I.; NETTO, O. d.~M. C. \textbf{Gestão da água no
+  Brasil}. Brasília: UNESCO, 2001. 156~p. Dispon{\'\i}vel em:
+  \url{https://unesdoc.unesco.org/ark:/48223/pf0000129870}. Acesso em: 5 dez.
+  2026.}
 
 \bibitem[Willmott e Matsuura 2005]{willmott2005}
 \abntrefinfo{Willmott e Matsuura}{WILLMOTT; MATSUURA}{2005}
-{WILLMOTT, C.~J.; MATSUURA, K. Advantages of the mean absolute error (mae) over the root mean square error (rmse) in assessing average model performance.
+{WILLMOTT, C.~J.; MATSUURA, K. Advantages of the mean absolute error (mae) over
+  the root mean square error (rmse) in assessing average model performance.
 \textbf{Climate Research}, v.~30, p. 79--82, 2005.}
 
 \end{thebibliography}

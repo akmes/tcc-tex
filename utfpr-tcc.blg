@@ -30,10 +30,6 @@ Reallocated singl_function (elt_size=4) to 100 items from 50.
 Reallocated wiz_functions (elt_size=4) to 9000 items from 6000.
 Database file #1: abntex2-options.bib
 Database file #2: ./base-referencias.bib
-Warning--I didn't find a database entry for "danesh2024"
-Warning--I didn't find a database entry for "hameed2025"
-Warning--I didn't find a database entry for "depaulapinto2015"
-Warning--I didn't find a database entry for "prakash2025"
 Reallocated singl_function (elt_size=4) to 100 items from 50.
 Reallocated glb_str_ptr (elt_size=4) to 20 items from 10.
 Reallocated global_strs (elt_size=200001) to 20 items from 10.
@@ -43,45 +39,44 @@ Reallocated glb_str_end (elt_size=4) to 20 items from 10.
 | Em caso de dúvidas ou problemas com este estilo procure |
 | http://www.abntex.net.br/                               |
 +---------------------------------------------------------+
-You've used 27 entries,
+You've used 46 entries,
             6714 wiz_defined-function locations,
-            1365 strings with 14491 characters,
-and the built_in function-call counts, 24980 in all, are:
-= -- 2333
-> -- 707
-< -- 285
-+ -- 533
-- -- 213
-* -- 1701
-:= -- 3117
-add.period$ -- 73
-call.type$ -- 28
-change.case$ -- 253
-chr.to.int$ -- 85
-cite$ -- 21
-duplicate$ -- 1638
-empty$ -- 1557
-format.name$ -- 1007
-if$ -- 5685
+            1475 strings with 18126 characters,
+and the built_in function-call counts, 46203 in all, are:
+= -- 4355
+> -- 1320
+< -- 605
++ -- 1040
+- -- 395
+* -- 3161
+:= -- 5783
+add.period$ -- 146
+call.type$ -- 47
+change.case$ -- 459
+chr.to.int$ -- 146
+cite$ -- 40
+duplicate$ -- 3286
+empty$ -- 2729
+format.name$ -- 1886
+if$ -- 10324
 int.to.chr$ -- 5
 int.to.str$ -- 3
-missing$ -- 443
-newline$ -- 111
-num.names$ -- 105
-pop$ -- 546
+missing$ -- 798
+newline$ -- 198
+num.names$ -- 201
+pop$ -- 1017
 preamble$ -- 1
-purify$ -- 105
+purify$ -- 182
 quote$ -- 0
-skip$ -- 1966
+skip$ -- 3614
 stack$ -- 1
-substring$ -- 1137
-swap$ -- 745
-text.length$ -- 49
+substring$ -- 1984
+swap$ -- 1427
+text.length$ -- 77
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 2
+type$ -- 3
 warning$ -- 0
-while$ -- 172
+while$ -- 314
 width$ -- 0
-write$ -- 353
-(There were 4 warnings)
+write$ -- 656

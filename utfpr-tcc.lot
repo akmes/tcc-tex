@@ -1,3 +1,4 @@
 \babel@toc {brazil}{}\relax 
-\contentsline {table}{\numberline {1}{\ignorespaces Desempenho dos modelos no horizonte de sete dias.}}{19}{table.caption.16}%
-\contentsline {table}{\numberline {2}{\ignorespaces Desempenho do XGBoost por horizonte de previsão.}}{20}{table.caption.17}%
+\contentsline {table}{\numberline {1}{\ignorespaces Partições cronológicas utilizadas na avaliação dos modelos.}}{17}{table.caption.16}%
+\contentsline {table}{\numberline {2}{\ignorespaces Desempenho dos modelos no horizonte de sete dias, no período comum de avaliação ($n=781$).}}{21}{table.caption.18}%
+\contentsline {table}{\numberline {3}{\ignorespaces Desempenho do XGBoost por horizonte de previsão.}}{24}{table.caption.21}%

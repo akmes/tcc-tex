@@ -7,9 +7,9 @@
 \imprimirautorcitacao. \imprimirtitleabstract. \imprimirdata. \pageref {LastPage} f. \imprimirprojeto\ – \imprimirprograma, \imprimirinstituicao. \imprimirlocal, \imprimirdata.\\
 %---------------------------------------------------------------------------------------
 
-Elemento obrigatório em tese, dissertação, monografia e TCC. É a versão do resumo em português para o idioma de divulgação internacional. Deve ser antecedido pela referência do estudo. Deve aparecer em folha distinta do resumo em língua portuguesa e seguido das palavras representativas do conteúdo do estudo, isto é, das palavras-chave. Sugere-se a elaboração do resumo (Abstract) e das palavras-chave (Keywords) em inglês; para resumos em outras línguas, que não o inglês, consultar o departamento / curso de origem.\\
+This work develops a computational solution for forecasting the water level of the Madeira River at gauging station 15380000, located in Porto Velho, Rondônia, Brazil. Telemetry data from the Brazilian National Water and Basic Sanitation Agency are subjected to daily resampling, missing-value treatment, outlier identification, and feature engineering. SARIMA, XGBoost, and LSTM models are evaluated using RMSE, MAE, and $R^2$. At the common seven-day horizon, over 781 evaluation dates, LSTM achieved an RMSE of 110.863 cm, an MAE of 78.029 cm, and an $R^2$ of 0.9478; SARIMA achieved an RMSE of 123.174 cm, an MAE of 81.913 cm, and an $R^2$ of 0.9355; and XGBoost achieved an RMSE of 141.957 cm, an MAE of 104.250 cm, and an $R^2$ of 0.9143. The multi-horizon XGBoost analysis indicated decreasing accuracy as the forecasting horizon increased, from an RMSE of 49.880 cm at one day to 192.742 cm at 30 days. An interactive dashboard is also provided to visualize the historical series, forecasts, and performance metrics. The findings indicate that the solution is feasible as support for hydrological monitoring. LSTM was evaluated with chronological training, validation, and test partitions, and its scaler was fitted exclusively to training data; its results should nevertheless be interpreted within the scope and methodological limitations of this experiment.\\
 
-\textbf{Keywords}: Word. Second Word. Another word.
+\textbf{Keywords}: Hydrological forecasting. Madeira River. Time series. Machine learning. Neural networks.
 
 \end{SingleSpacing}
 \end{resumo}

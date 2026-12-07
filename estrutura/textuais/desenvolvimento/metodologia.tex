@@ -22,7 +22,7 @@ A pesquisa utiliza exclusivamente dados secundários, de domínio público, disp
 
 Os dados hidrológicos utilizados neste trabalho têm como fonte primária o serviço telemétrico da Agência Nacional de Águas e Saneamento Básico (ANA), acessado por meio do portal HidroWeb. Foram coletadas as séries históricas de estações fluviométricas localizadas no estado de Rondônia, com destaque para a estação de código 15380000, situada em Porto Velho, no Rio Madeira, foco principal desta pesquisa.
 
-Do conjunto de variáveis disponibilizadas pela ANA, três participam efetivamente do processo de modelagem: \texttt{cota\_adotada} (nível do rio, em centímetros, correspondente ao valor oficial adotado pela ANA para a estação), utilizada tanto como variável-alvo da previsão quanto como base para a construção de atributos derivados; \texttt{chuva\_adotada} (precipitação diária), utilizada como variável preditora nos modelos de aprendizado de máquina; e \texttt{vazao\_adotada} (vazão do rio), utilizada como variável preditora complementar, quando disponível para a estação. Outras variáveis presentes na base --- como cota do sensor, temperatura da água, temperatura interna do equipamento, pressão atmosférica e nível de bateria --- são armazenadas no banco de dados, mas não participam do processo de modelagem descrito neste capítulo.
+Do conjunto de variáveis disponibilizadas pela ANA, a \texttt{cota\_adotada} (nível do rio, em centímetros, correspondente ao valor oficial adotado pela ANA para a estação) é utilizada como variável-alvo e como base para atributos derivados. O XGBoost também pode utilizar variáveis numéricas disponíveis após o pré-processamento, incluindo \texttt{cota\_sensor}, \texttt{chuva\_adotada}, \texttt{chuva\_acumulada} e \texttt{vazao\_adotada}, quando presentes. A seleção efetiva dos atributos é descrita na Subseção~\ref{subsec:engenharia_atributos}.
 
 
 
@@ -33,10 +33,12 @@ A persistência dos dados é feita em um banco de dados relacional PostgreSQL, c
 
 Além das tabelas de dados brutos, o banco conta com duas tabelas de apoio, criadas dinamicamente pela camada de acesso a dados: \texttt{modelo\_metricas}, que armazena o desempenho (RMSE, MAE, $R^2$) de cada modelo por estação e horizonte de previsão, e \texttt{modelo\_previsoes}, que armazena as previsões geradas, tanto para o período de teste quanto para o horizonte futuro. Essa separação permite que o painel interativo consulte resultados já calculados sem a necessidade de reexecutar o treinamento dos modelos a cada acesso, reduzindo o tempo de resposta da aplicação.
 
-\subsection{Aquisição dos Dados via API da ANA}
+\subsection{Aquisição dos Dados via ANA}
 \label{subsec:aquisicao_api}
 
-A coleta dos dados brutos é realizada por meio de \textit{scripts} de automação em Python, executados em duas etapas sequenciais. Na primeira, um \textit{script} de povoamento processa um arquivo JSON exportado do portal HidroWeb, contendo os metadados de todas as estações de monitoramento localizadas em Rondônia, e insere esses registros na tabela \texttt{estacoes\_rondonia}. A estrutura da tabela é inferida dinamicamente a partir das chaves e dos tipos de dados presentes no JSON, conferindo flexibilidade ao esquema caso o formato de exportação da ANA seja atualizado.
+A aquisição é realizada por meio da Interface de Programação de Aplicações (API) telemétrica da Agência Nacional de Águas e Saneamento Básico (ANA).
+
+A coleta dos dados brutos é realizada por meio de \textit{scripts} de automação em Python, executados em duas etapas sequenciais. Na primeira, um \textit{script} de povoamento processa um arquivo no formato \textit{JavaScript Object Notation} (JSON), exportado do portal HidroWeb, contendo os metadados de todas as estações de monitoramento localizadas em Rondônia, e insere esses registros na tabela \texttt{estacoes\_rondonia}. A estrutura da tabela é inferida dinamicamente a partir das chaves e dos tipos de dados presentes no JSON, conferindo flexibilidade ao esquema caso o formato de exportação da ANA seja atualizado.
 
 Na segunda etapa, um \textit{script} realiza a coleta das séries históricas propriamente ditas, consumindo o serviço telemétrico da ANA (\textit{HidroWebService}) por meio de autenticação via \textit{token}, renovado automaticamente a cada expiração. Para cada estação fluviométrica cadastrada, o \textit{script} consulta os dados em janelas de sete dias, de forma incremental, a partir do ano de 2005 até a data de execução, respeitando um intervalo mínimo entre requisições consecutivas para não sobrecarregar a API pública. O processo conta com mecanismos de retomada (\textit{checkpoint}), que registram em disco o progresso da coleta por estação e data, permitindo a continuidade da importação em caso de interrupção, e com uma rotina de detecção de repetições, que avança automaticamente a busca caso a API retorne reiteradamente o mesmo intervalo de datas. A inserção dos registros utiliza a cláusula \texttt{ON CONFLICT ... DO NOTHING}, garantindo idempotência do processo de importação e evitando duplicidade de medições para a mesma estação e instante de tempo.
 
@@ -45,17 +47,19 @@ Diferentemente de versões preliminares do projeto, a arquitetura atual depende 
 \subsection{Limpeza e Tratamento de Lacunas}
 \label{subsec:limpeza_lacunas}
 
-Os dados brutos, extraídos em frequência irregular devido às múltiplas leituras horárias provenientes dos sensores telemétricos, passam por uma etapa de reamostragem para frequência diária, calculada pela média das medições de cada dia. Lacunas nas séries de cota e de vazão são preenchidas por interpolação temporal, limitada a um intervalo máximo de sete dias consecutivos sem dado observado. Essa limitação evita que falhas prolongadas de medição, comuns em equipamentos telemétricos operando em áreas remotas da Amazônia, sejam preenchidas de forma artificial e pouco confiável. Já as lacunas na série de chuva são tratadas como ausência de precipitação (valor zero), hipótese razoável dado que falhas no pluviômetro tendem a ser eventos pontuais e não se relacionam sistematicamente com dias de chuva intensa.
+Os dados brutos, extraídos em frequência irregular devido às múltiplas leituras horárias provenientes dos sensores telemétricos, passam por uma etapa de reamostragem para frequência diária, calculada pela média das medições de cada dia. Na primeira etapa de tratamento, lacunas nas séries de cota e de vazão são preenchidas por interpolação temporal limitada a sete dias consecutivos sem dado observado. Já as lacunas na série de chuva são tratadas como ausência de precipitação (valor zero), hipótese razoável dado que falhas no pluviômetro tendem a ser eventos pontuais e não se relacionam sistematicamente com dias de chuva intensa. Procedimentos de controle de qualidade, identificação de falhas e tratamento explícito de observações ausentes são relevantes para evitar que problemas de medição sejam incorporados à análise hidrológica \cite{fiebrich2010}.
+
+Após a identificação de valores discrepantes, as observações removidas são reinterpoladas para preservar a continuidade exigida pelos modelos. Na implementação utilizada nesta pesquisa, essa segunda interpolação não impõe limite de duração; portanto, a série final pode conter trechos interpolados superiores a sete dias quando há lacunas combinadas com remoção de valores discrepantes. Essa escolha reproduz exatamente o processamento empregado nos resultados, mas constitui uma limitação: valores interpolados em intervalos longos não devem ser interpretados como observações telemétricas efetivamente registradas.
 
 \subsection{Detecção de Outliers}
 \label{subsec:deteccao_outliers}
 
-Após a reamostragem, valores discrepantes na série de cota são identificados por meio do escore-$z$ (\textit{z-score}), calculado sobre as observações válidas. Medições com escore-$z$ absoluto superior a 4 são consideradas \textit{outliers} decorrentes de falhas de sensor, quedas de energia ou erros de transmissão, sendo removidas da série e posteriormente reinterpoladas para preservar a continuidade temporal necessária à modelagem.
+Após a reamostragem, valores discrepantes na série de cota são identificados por meio do escore-$z$ (\textit{z-score}), calculado sobre as observações válidas \cite{aggarwal2017,chandola2009}. Medições com escore-$z$ absoluto superior a 4 são consideradas \textit{outliers} decorrentes de falhas de sensor, quedas de energia ou erros de transmissão \cite{fiebrich2010}, sendo removidas da série e posteriormente reinterpoladas para preservar a continuidade temporal necessária à modelagem.
 
 \subsection{Construção do Índice de Seca}
 \label{subsec:construcao_indice_seca}
 
-Para viabilizar a classificação objetiva da severidade da seca ao longo do tempo, foi desenvolvido um índice ordinal de seca, estruturado em quatro níveis: Normal, Alerta, Atenção e Crítico. A classificação pode ser realizada de duas formas: (i) por limiares absolutos de cota cadastrados individualmente por estação, quando disponíveis, expressos em centímetros ou metros; ou (ii) na ausência de limiares cadastrados, por percentis históricos da própria série (padrão de p10, p25 e p40), utilizados como mecanismo de \textit{fallback}. Essa abordagem dual permite que o sistema seja estendido a outras estações fluviométricas da bacia, mesmo sem o levantamento prévio de cotas críticas específicas, ao mesmo tempo em que preserva a possibilidade de calibração fina para estações com conhecimento hidrológico consolidado, como a de Porto Velho.
+Para viabilizar a classificação objetiva da severidade da seca ao longo do tempo, foi desenvolvido um índice ordinal estruturado em quatro níveis crescentes de criticidade: Normal, Atenção, Alerta e Crítico. A proposta é fundamentada em limiares hidrológicos e percentis históricos, abordagens empregadas na caracterização de secas fluviométricas \cite{tallaksen2004,vanloon2015}. A classificação pode ser realizada de duas formas: (i) por limiares absolutos de cota cadastrados individualmente por estação, quando disponíveis, expressos em centímetros ou metros; ou (ii) na ausência de limiares cadastrados, por percentis históricos da própria série ($p_{10}$, $p_{25}$ e $p_{40}$), utilizados como mecanismo de \textit{fallback}. Essa abordagem dual permite que o sistema seja estendido a outras estações fluviométricas da bacia, mesmo sem o levantamento prévio de cotas críticas específicas, ao mesmo tempo em que preserva a possibilidade de calibração fina para estações com conhecimento hidrológico consolidado, como a de Porto Velho.
 
 \subsection{Engenharia de Atributos e Variáveis de Modelagem}
 \label{subsec:engenharia_atributos}
@@ -97,7 +101,7 @@ Em todos os modelos, a variável-alvo é a cota adotada (\texttt{cota\_adotada})
     \item a \textbf{LSTM} utiliza exclusivamente sequências univariadas da série de cota, organizadas em janelas deslizantes, sem incorporar chuva ou vazão como variáveis de entrada adicionais.
 \end{itemize}
 
-Essa diferença é relevante para a interpretação comparativa dos resultados: o desempenho do XGBoost incorpora informação hidrometeorológica adicional (chuva e vazão) que não está disponível para o SARIMA nem para a LSTM na configuração atual do experimento.
+Essa diferença é relevante para a interpretação comparativa dos resultados: o desempenho do XGBoost incorpora informação hidrometeorológica adicional (chuva e vazão) que não está disponível para o SARIMA nem para a LSTM na configuração atual do experimento. Portanto, a comparação avalia configurações preditivas distintas, além dos próprios algoritmos.
 
 \section{Modelagem Preditiva}
 \label{sec:modelagem_preditiva}
@@ -139,7 +143,7 @@ com treinamento guiado pela minimização de uma função objetivo regularizada:
 
 Neste trabalho, o modelo foi configurado com 500 estimadores, profundidade máxima de 6, taxa de aprendizado de 0,05, amostragem de 80\% das observações e das colunas por árvore (\textit{subsample} e \textit{colsample\_bytree}), peso mínimo por folha de 3 e regularização L1 e L2 de, respectivamente, 0,1 e 1,0. O uso de regularização e de amostragem parcial busca mitigar o sobreajuste, risco relevante dado o número elevado de atributos derivados na etapa de engenharia de atributos (Seção~\ref{subsec:engenharia_atributos}).
 
-Diferentemente do SARIMA, o XGBoost recebe como entrada a matriz multivariada de atributos construída a partir da cota, da chuva e, quando disponível, da vazão --- incluindo variáveis defasadas, estatísticas móveis, indicadores de tendência e componentes de sazonalidade. O modelo é treinado separadamente para cada horizonte de previsão avaliado, sendo a variável-alvo a cota observada $h$ dias à frente do instante de cada observação de entrada.
+Diferentemente do SARIMA, o XGBoost recebe como entrada a matriz multivariada de atributos construída a partir da cota, da chuva e, quando disponível, da vazão --- incluindo variáveis defasadas, estatísticas móveis, indicadores de tendência e componentes de sazonalidade. O modelo é treinado separadamente para cada horizonte de previsão avaliado, sendo a variável-alvo a cota observada $h$ dias à frente do instante de cada observação de entrada, conforme a formulação supervisionada do método \cite{chen2016}.
 
 \subsection{LSTM}
 \label{subsec:lstm}
@@ -162,19 +166,53 @@ Essa capacidade de reter e esquecer informação seletivamente torna a LSTM adeq
 
 Na implementação deste trabalho, a série de cota é reorganizada em pares de sequências de entrada e saída por meio de uma janela deslizante de 30 dias de histórico, utilizada para prever um horizonte de 7 dias à frente. Diferentemente do XGBoost, a LSTM implementada é univariada: apenas a série de cota alimenta a rede, sem incorporar chuva ou vazão como canais de entrada adicionais. A arquitetura é composta por duas camadas recorrentes, com 128 e 64 unidades respectivamente, intercaladas por uma camada de \textit{dropout} de 0,2 para redução de sobreajuste. O treinamento é conduzido por até 100 épocas, com lotes de 32 amostras.
 
-\subsection{Divisão Treino/Teste e Protocolo de Avaliação}
+\subsection{Divisão Treino/Validação/Teste e Protocolo de Avaliação}
 \label{subsec:divisao_treino_teste}
 
-A separação entre treino e teste é cronológica, sem embaralhamento: os 80\%
-mais antigos das observações são destinados ao treinamento e os 20\% mais
-recentes à avaliação. Essa estratégia busca reproduzir o cenário operacional
-de previsão, no qual somente informações disponíveis até o instante da
-previsão podem ser utilizadas, evitando vazamento de informação temporal
-\cite{bergmeir2012}.
+A série diária efetivamente utilizada contém 4146 observações válidas de cota,
+entre 16 de junho de 2015 e 21 de outubro de 2026. Embora a rotina de coleta
+esteja programada para consultar dados desde 2005, essa data representa apenas
+o início da busca na API, e não o início efetivo da série disponível para a
+estação 15380000. As partições são cronológicas, sem embaralhamento, para que
+somente informações disponíveis no instante da previsão sejam utilizadas
+\cite{bergmeir2012}. A Tabela~\ref{tab:particoes_modelos} detalha as amostras
+que resultaram do pré-processamento e das estruturas específicas de cada
+modelo.
+
+\begin{table}[htb]
+	\centering
+\caption{Partições cronológicas utilizadas na avaliação dos modelos.}
+	\label{tab:particoes_modelos}
+	\begin{tabular}{lrrr}
+		\hline
+		Modelo/horizonte & Treino & Validação & Teste \\
+		\hline
+		SARIMA (7 dias) & 3316 dias & -- & 830 dias \\
+		XGBoost (1 dia) & 3208 amostras & -- & 802 amostras \\
+		XGBoost (7 dias) & 3203 amostras & -- & 801 amostras \\
+		XGBoost (15 dias) & 3196 amostras & -- & 800 amostras \\
+		XGBoost (30 dias) & 3184 amostras & -- & 797 amostras \\
+		LSTM (7 dias) & 2630 sequências & 658 sequências & 822 sequências \\
+		\hline
+	\end{tabular}
+\fonte{Elaborado pelo autor (2026). Nota: no SARIMA, o \textit{walk-forward} de sete dias produz 824 previsões avaliadas, pois as seis primeiras datas do conjunto de teste compõem o horizonte inicial.}
+\end{table}
+
+No SARIMA, as 3316 observações mais antigas (16/06/2015 a 13/07/2024) foram
+utilizadas no ajuste e as 830 seguintes (14/07/2024 a 21/10/2026) formaram o
+teste. Para a LSTM, após a construção de 4110 sequências com janela de entrada
+de 30 dias e saída de sete dias, a divisão foi de 64\% para treino
+(2630 sequências, até 02/10/2022), 16\% para validação (658 sequências, de
+03/10/2022 a 21/07/2024) e 20\% para teste (822 sequências, de 22/07/2024 a
+21/10/2026). O escalonador foi ajustado somente com os dados associados ao
+treino; a validação foi usada no ajuste de hiperparâmetros e o teste permaneceu
+reservado para a avaliação final.
 
 O XGBoost é treinado separadamente para os horizontes de 1, 7, 15 e 30 dias.
 Para cada horizonte $h$, a variável-alvo é construída pelo deslocamento de
-\texttt{cota\_adotada} em $h$ dias à frente.
+\texttt{cota\_adotada} em $h$ dias à frente. As diferenças no número de
+amostras entre horizontes decorrem do deslocamento da variável-alvo e da remoção
+das linhas iniciais sem todas as defasagens e estatísticas móveis necessárias.
 
 O SARIMA é avaliado exclusivamente no horizonte de 7 dias por meio de uma
 estratégia \textit{walk-forward}. Inicialmente, o modelo é ajustado com a
@@ -190,54 +228,6 @@ para calcular as métricas. Portanto, no estado atual da implementação, SARIMA
 e LSTM são comparados apenas no horizonte de 7 dias, enquanto a análise
 multi-horizonte é realizada somente para o XGBoost.
 
-\subsection{Baseline de Persistência}
-\label{subsec:baseline_persistencia}
-
-Para contextualizar o desempenho das abordagens avaliadas, foi adicionado um
-modelo de \textit{baseline} baseado na hipótese de persistência, segundo a qual
-a melhor estimativa para a cota em $t+h$ é o último valor observado em $t$.
-Esse baseline é amplamente utilizado em previsão de séries temporais como
-referência mínima de acurácia: caso um modelo sofisticado não supere a
-persistência, sua utilidade prática é limitada. A previsão é dada por:
-
-\begin{equation}
-    \hat{y}_{t+h} = y_t
-\end{equation}
-
-\subsection{Validação Cruzada Temporal}
-\label{subsec:validacao_cruzada_temporal}
-
-Para aumentar a robustez estatística da avaliação, além da divisão única
-treino/teste, foi adotada uma estratégia de validação cruzada temporal
-(\textit{Time Series Split}). A série é dividida em $k$ blocos cronológicos
-sequenciais; em cada iteração, o modelo é treinado em um prefixo crescente
-da série e avaliado no bloco subsequente, sempre respeitando a ordem temporal
-e evitando que observações futuras sejam usadas no treinamento
-\cite{bergmeir2012}. Neste trabalho, foram utilizados $k=5$ \textit{folds}
-para o XGBoost, e as métricas são reportadas como média $\pm$ desvio padrão
-entre os \textit{folds}.
-
-\subsection{Teste Estatístico de Diebold-Mariano}
-\label{subsec:diebold_mariano}
-
-Para verificar se as diferenças de desempenho observadas entre os modelos são
-estatisticamente significativas, foi aplicado o teste de Diebold-Mariano
-\cite{diebold1995}. Sejam $e_{1,t}$ e $e_{2,t}$ as séries de erros de
-previsão de dois modelos concorrentes. Define-se a série de perdas
-diferenciais $d_t = e_{1,t}^2 - e_{2,t}^2$ (assumindo perda quadrática),
-com média $\bar{d}$ e variância de longo prazo $\hat{\sigma}^2_d$ estimada
-com correção de Newey-West. A estatística do teste é:
-
-\begin{equation}
-    DM = \frac{\bar{d}}{\sqrt{\hat{\sigma}^2_d / n}}
-\end{equation}
-
-Sob a hipótese nula de igual acurácia preditiva, $DM$ segue aproximadamente
-uma distribuição normal padrão para amostras suficientemente grandes.
-Valores de $|DM| > 1{,}96$ indicam rejeição da hipótese nula ao nível de
-significância de 5\%, ou seja, um modelo é significativamente mais preciso
-que o outro.
-
 \subsection{Análise de Interpretabilidade com SHAP}
 \label{subsec:shap}
 
@@ -252,27 +242,13 @@ SHAP permite analisar a direção e a magnitude da contribuição de cada
 variável em cada observação individual, viabilizando discussões hidrológicas
 mais finas sobre o comportamento do modelo.
 
-\subsection{Intervalos de Previsão}
-\label{subsec:intervalos_previsao}
-
-Para além das previsões pontuais, foram construídos intervalos de previsão
-para os três modelos, de forma a quantificar a incerteza associada a cada
-estimativa. No caso do SARIMA, os intervalos são obtidos analiticamente a
-partir da variância residual estimada pelo modelo. Para o XGBoost, foi
-utilizada a técnica de \textit{quantile regression} sobre os resíduos
-out-of-sample, com quantis de 10\% e 90\%. Para a LSTM, foi aplicado
-\textit{Monte Carlo Dropout}, mantendo o \textit{dropout} ativo durante a
-inferência e executando $N=100$ passagens pela rede para estimar a
-distribuição preditiva. Esse procedimento permite reportar, além da
-previsão pontual, o intervalo com 80\% de confiança associado.
-
 \section{Painel Interativo}
 \label{sec:painel_interativo}
 
 Com o objetivo de tornar os resultados acessíveis a gestores públicos e à comunidade técnica, foi desenvolvido um painel interativo em Python, utilizando a biblioteca Dash sobre a \textit{engine} de gráficos Plotly, com componentes visuais baseados em Bootstrap. A aplicação é estruturada em torno de \textit{callbacks} reativos, que atualizam a interface automaticamente conforme o usuário seleciona o período histórico, o horizonte de comparação entre modelos e as séries auxiliares a serem exibidas (médias móveis de 7 e 30 dias e faixas de seca). A interface é composta pelos seguintes elementos:
 
 \begin{itemize}
-    \item \textbf{Indicadores-chave (KPIs):} cota atual, nível de seca vigente, variação da cota nos últimos 7 dias e número de dias em nível crítico no período selecionado;
+    \item \textbf{Indicadores-chave de desempenho (KPIs):} cota atual, nível de seca vigente, variação da cota nos últimos 7 dias e número de dias em nível crítico no período selecionado;
     \item \textbf{Gráfico histórico:} série de cota sobreposta a faixas coloridas correspondentes aos níveis de seca (crítico, atenção, alerta), com opção de exibição das médias móveis;
     \item \textbf{Gráfico comparativo:} confronto entre os valores reais e as previsões de cada modelo no período de teste, para o horizonte selecionado, permitindo a inspeção visual do erro de previsão ao longo do tempo;
     \item \textbf{Gráfico de previsão futura:} histórico recente da cota seguido das projeções de cada modelo além da última data observada, com marcação visual do ponto de corte entre dados observados e previstos;
@@ -281,7 +257,17 @@ Com o objetivo de tornar os resultados acessíveis a gestores públicos e à com
 
 Assim como na camada de dados, o painel foi projetado com resiliência operacional: caso as métricas ou previsões de um modelo ainda não tenham sido geradas ou persistidas no banco, a interface exibe mensagens orientando a execução prévia do \textit{pipeline} de treinamento, em vez de interromper o fluxo ou apresentar dados incompletos sem aviso.
 
+A Figura~\ref{fig:painel_interativo} ilustra a interface utilizada para consulta dos resultados. Nela, os indicadores resumem a situação recente da estação e os gráficos permitem consultar a série histórica, as faixas de seca, a comparação no período de teste e as previsões futuras dos modelos.
+
+\begin{figure}[htb]
+    \centering
+    \caption{Painel interativo para consulta de dados, previsões e métricas da estação 15380000.}
+    \label{fig:painel_interativo}
+    \includegraphics[width=\textwidth]{dados/figuras/dashboard_resultados.png}
+    \fonte{Elaborado pelo autor (2026).}
+\end{figure}
+
 \section{Ferramentas e Tecnologias Utilizadas}
 \label{sec:ferramentas_tecnologias}
 
-Todo o desenvolvimento foi realizado na linguagem Python, utilizando as seguintes bibliotecas principais: SQLAlchemy e psycopg2 para acesso ao banco de dados PostgreSQL; pandas e NumPy para manipulação e transformação dos dados; SciPy para o cálculo estatístico utilizado na detecção de \textit{outliers} e no teste de Diebold-Mariano; XGBoost para o modelo de \textit{gradient boosting}; \texttt{optuna} para busca sistemática de hiperparâmetros; \texttt{shap} para análise de interpretabilidade; uma biblioteca de redes neurais (Keras/TensorFlow) para a implementação da LSTM; e Dash, Plotly e Dash Bootstrap Components para a construção do painel interativo. O banco de dados PostgreSQL foi escolhido por sua robustez para lidar com séries temporais de grande volume, seu suporte nativo a índices otimizados para consultas por intervalo de datas e sua ampla adoção em ambientes de produção, o que facilita a futura hospedagem e manutenção do sistema.
+Todo o desenvolvimento foi realizado na linguagem Python, utilizando as seguintes bibliotecas principais: SQLAlchemy e psycopg2 para acesso ao banco de dados PostgreSQL; pandas e NumPy para manipulação e transformação dos dados; SciPy para o cálculo estatístico utilizado na detecção de \textit{outliers}; XGBoost para o modelo de \textit{gradient boosting}; \texttt{shap} para análise de interpretabilidade; uma biblioteca de redes neurais (Keras/TensorFlow) para a implementação da LSTM; e Dash, Plotly e Dash Bootstrap Components para a construção do painel interativo. O banco de dados PostgreSQL foi escolhido por sua robustez para lidar com séries temporais de grande volume, seu suporte nativo a índices otimizados para consultas por intervalo de datas e sua ampla adoção em ambientes de produção, o que facilita a futura hospedagem e manutenção do sistema.

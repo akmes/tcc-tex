@@ -25,8 +25,7 @@ média das observações de cada dia.
 A série de cota passou por interpolação temporal de lacunas e detecção de
 valores discrepantes por escore-$z$. Essas etapas produziram uma sequência
 diária adequada aos modelos, especialmente à LSTM, que requer janelas temporais
-contínuas. Deve-se inserir nesta seção uma figura do histórico processado,
-exportada do painel ou gerada pelo projeto.
+contínuas.
 
 \section{Comparação dos Modelos no Horizonte de Sete Dias}
 \label{sec:result_7dias}
@@ -38,50 +37,114 @@ Tabela~\ref{tab:metricas_7dias} apresenta a comparação disponível.
 
 \begin{table}[htb]
 	\centering
-	\caption{Desempenho dos modelos no horizonte de sete dias.}
+	\caption{Desempenho dos modelos no horizonte de sete dias, no período comum de avaliação ($n=781$).}
 	\label{tab:metricas_7dias}
 	\begin{tabular}{lccc}
 		\hline
 		Modelo & RMSE (cm) & MAE (cm) & $R^2$ \\
 		\hline
-		SARIMA  & 114,864 & 83,568 & 0,9309 \\
-		LSTM    & 122,213 & 89,132 & 0,9217 \\
-		XGBoost & 129,046 & 99,395 & 0,9126 \\
+		LSTM    & 110,863 & 78,029  & 0,9478 \\
+		SARIMA  & 123,174 & 81,913  & 0,9355 \\
+		XGBoost & 141,957 & 104,250 & 0,9143 \\
 		\hline
 	\end{tabular}
 	\fonte{Elaborado pelo autor (2026).}
 \end{table}
 
-O SARIMA apresentou o melhor desempenho em sete dias, com menor RMSE e MAE e
-maior $R^2$. Para a série e o período avaliados, esse resultado indica que a
-estrutura temporal da própria cota forneceu informação suficiente para que o
-modelo estatístico obtivesse menor erro que as alternativas avaliadas.
+A Figura~\ref{fig:comparacao_modelos_7dias} complementa a comparação numérica
+ao apresentar as cotas observadas e as previsões dos três modelos ao longo do
+período de teste. Visualmente, as previsões acompanham o ciclo sazonal de subida
+e descida do Rio Madeira, embora ocorram desvios mais evidentes em mudanças
+abruptas de nível.
 
-A LSTM apresentou desempenho próximo ao SARIMA, porém com erros superiores.
-A rede foi capaz de capturar parte da dinâmica temporal da cota, mas não
-superou o modelo estatístico na configuração utilizada. Seu resultado pode ser
-influenciado pela quantidade de dados, arquitetura, normalização e protocolo de
-validação.
+\begin{figure}[htb]
+	\centering
+	\caption{Cotas observadas e previsões dos modelos no horizonte de sete dias, no período comum de 22 de julho de 2024 a 21 de outubro de 2026 ($n=781$).}
+	\label{fig:comparacao_modelos_7dias}
+	\includegraphics[width=\textwidth]{dados/figuras/comparacao_modelos_7dias.png}
+	\fonte{Elaborado pelo autor (2026).}
+\end{figure}
 
-O XGBoost apresentou o maior erro entre os três modelos para sete dias. Mesmo
-utilizando atributos adicionais de chuva, vazão e cota do sensor, a presença de
-mais variáveis não garante desempenho superior. A qualidade, disponibilidade e
-relevância temporal dessas informações influenciam diretamente a generalização
-do modelo.
+Ressalta-se que os resultados da Tabela~\ref{tab:metricas_7dias} foram
+recalculados no período comum de 781 datas, entre 22 de julho de 2024 e 21 de
+outubro de 2026, de modo a permitir a comparação direta entre SARIMA, XGBoost e
+LSTM. Já a
+Tabela~\ref{tab:xgboost_multihorizonte} apresenta os resultados do XGBoost em
+todos os horizontes avaliados; para sete dias, utiliza 801 amostras de teste.
+
+Para assegurar uma comparação direta, as métricas da Tabela~\ref{tab:metricas_7dias}
+foram calculadas apenas nas datas presentes simultaneamente nas previsões dos
+três modelos. Considerando as três métricas, a LSTM apresentou o melhor
+desempenho no horizonte de sete dias: obteve RMSE de 110,863 cm, MAE de
+78,029 cm e $R^2$ de 0,9478. Esse resultado indica que a arquitetura foi capaz
+de representar as dependências temporais da série no período avaliado.
+
+Em termos de escala física, o RMSE da LSTM equivale a aproximadamente 1,11 m e
+o MAE a 0,78 m. Assim, embora o ajuste relativo seja elevado, como indicado pelo
+$R^2$, o modelo deve ser entendido como instrumento de apoio ao monitoramento,
+e não como base isolada para decisões de alerta. A aceitabilidade desse erro
+depende da tolerância operacional que vier a ser definida pelos órgãos gestores
+para cada faixa de cota do Rio Madeira.
+
+A SARIMA obteve o segundo menor RMSE, com 123,174 cm, seguida pelo XGBoost,
+com 141,957 cm. Mesmo utilizando atributos adicionais de chuva, vazão e cota
+do sensor, a presença de mais variáveis não assegura desempenho superior. A
+qualidade, disponibilidade e relevância temporal dessas informações influenciam
+diretamente a generalização do modelo. A LSTM foi avaliada com divisão
+cronológica entre treino, validação e teste e normalização ajustada apenas no
+treino; por isso, suas métricas representam uma avaliação sem uso do conjunto
+de teste durante o treinamento.
+
+Essa comparação deve ser interpretada como uma avaliação de configurações
+preditivas, e não exclusivamente de algoritmos. SARIMA e LSTM utilizam a cota
+adotada, enquanto o XGBoost também utiliza atributos derivados e variáveis
+numéricas auxiliares. Além disso, em uma aplicação operacional, cada variável
+de entrada deve estar disponível no instante de emissão da previsão; dados
+incluídos ou corrigidos posteriormente não podem ser usados como se fossem
+conhecidos no passado.
 
 Esse resultado não é incomum na literatura: não há consenso sobre qual
 técnica é superior para previsão hidrológica, e o desempenho relativo entre
 modelos estatísticos, de aprendizado de máquina e de redes neurais varia
 conforme a bacia, a frequência dos dados e o horizonte avaliado. Enquanto
-Danesh et al. \cite{danesh2024} observaram desempenho superior de modelos de
+Danesh et al. \cite{danesh2025comparative} observaram desempenho superior de modelos de
 aprendizado profundo sobre métodos de aprendizado de máquina na previsão
-diária de vazão do Rio McKenzie, Hameed et al. \cite{hameed2025} encontraram
+diária de vazão do Rio McKenzie, Hameed et al. \cite{hameed2025forecasting} encontraram
 o padrão oposto, com o XGBoost superando a LSTM e o \textit{random forest}
-na previsão mensal de vazão em uma bacia glacial. O desempenho superior do
-SARIMA neste trabalho é compatível com a robustez desse tipo de modelo
-estatístico quando a série possui estrutura sazonal e autocorrelação bem
-definidas, como já relatado em aplicações do SARIMA a rios brasileiros
-\cite{depaulapinto2015}.
+na previsão mensal de vazão em uma bacia glacial. O desempenho superior da
+LSTM neste trabalho é compatível com estudos que identificam vantagem de
+arquiteturas profundas quando há histórico suficiente para aprender dependências
+temporais complexas \cite{danesh2025comparative}. Ao mesmo tempo, o desempenho
+competitivo do SARIMA reforça a utilidade de modelos estatísticos para séries
+hidrológicas com sazonalidade e autocorrelação bem definidas
+\cite{pinto2015analise}.
+
+Como verificação complementar, a Figura~\ref{fig:diagnostico_sarima} apresenta
+o diagnóstico dos resíduos do SARIMA. Os resíduos permanecem concentrados em
+torno de zero na maior parte do período, mas o histograma e o gráfico Q--Q
+evidenciam valores extremos. Esse comportamento indica que o modelo não captura
+integralmente alguns episódios de variação abrupta da cota, o que justifica a
+comparação com abordagens de aprendizado de máquina e redes neurais. A análise
+de resíduos é uma verificação complementar importante para identificar padrões
+não explicados pelo modelo \cite{hyndman2021}.
+
+\begin{figure}[htb]
+	\centering
+	\caption{Diagnóstico dos resíduos do modelo SARIMA.}
+	\label{fig:diagnostico_sarima}
+	\includegraphics[width=\textwidth]{dados/figuras/diagnostico_residuos_sarima.png}
+	\fonte{Elaborado pelo autor (2026).}
+\end{figure}
+
+O comportamento abrupto observado no fim de fevereiro de 2025 requer cautela.
+Na telemetria bruta, a média diária passou de 5517,6 cm em 25 de fevereiro para
+5283,3 cm em 26 de fevereiro e 4723,5 cm em 27 de fevereiro; no dia 26, os
+registros intradiários variaram entre 4770 e 5532 cm. Após 28 de fevereiro,
+houve ausência de medições brutas em parte do intervalo e a série diária foi
+completada por interpolação temporal. Portanto, não é possível atribuir essa
+descontinuidade a um evento físico do rio apenas com esta base; ela deve ser
+tratada como uma limitação de continuidade e qualidade da medição, que também
+contribui para os resíduos extremos do SARIMA.
 
 \section{Análise Multi-horizonte do XGBoost}
 \label{sec:result_multihorizonte}
@@ -98,23 +161,35 @@ calculadas a partir das previsões salvas pelo projeto.
 		\hline
 		Horizonte & Amostras de teste & RMSE (cm) & MAE (cm) & $R^2$ \\
 		\hline
-		1 dia   & 642 & 40,521  & 23,516  & 0,9914 \\
-		7 dias  & 641 & 129,046 & 99,395  & 0,9126 \\
-		15 dias & 639 & 152,895 & 119,976 & 0,8773 \\
-		30 dias & 636 & 173,037 & 138,450 & 0,8428 \\
+		1 dia   & 802 & 49,880  & 28,256  & 0,9895 \\
+		7 dias  & 801 & 140,492 & 103,061 & 0,9156 \\
+		15 dias & 800 & 186,878 & 136,932 & 0,8507 \\
+		30 dias & 797 & 192,742 & 150,747 & 0,8393 \\
 		\hline
 	\end{tabular}
 	\fonte{Elaborado pelo autor (2026).}
 \end{table}
 
+A Figura~\ref{fig:degradacao_xgboost} representa graficamente a evolução do
+RMSE por horizonte. A inclinação da curva torna explícita a perda de precisão à
+medida que o instante previsto se distancia dos dados de entrada.
+
+\begin{figure}[htb]
+	\centering
+	\caption{Degradação da acurácia do XGBoost conforme o horizonte de previsão.}
+	\label{fig:degradacao_xgboost}
+	\includegraphics[width=0.82\textwidth]{dados/figuras/xgboost_degradacao_horizonte.png}
+	\fonte{Elaborado pelo autor (2026).}
+\end{figure}
+
 O desempenho diminui gradualmente conforme aumenta o horizonte. Para um dia, o
-modelo obteve RMSE de 40,521 cm e $R^2$ de 0,9914. Para 30 dias, o RMSE
-aumentou para 173,037 cm e o $R^2$ reduziu para 0,8428. Esse comportamento é
+modelo obteve RMSE de 49,880 cm e $R^2$ de 0,9895. Para 30 dias, o RMSE
+aumentou para 192,742 cm e o $R^2$ reduziu para 0,8393. Esse comportamento é
 esperado, pois a incerteza aumenta quando a estimativa se afasta do instante em
 que os dados de entrada foram observados.
 
 Esse padrão de degradação converge com o relatado por Prakash e Tripura
-\cite{prakash2025}, que avaliaram \textit{random forest}, XGBoost e LSTM em
+\cite{prakash2026comparative}, que avaliaram \textit{random forest}, XGBoost e LSTM em
 horizontes de 1 a 30 dias na bacia do Rio Gandak, na Índia, e também
 observaram desempenho elevado e semelhante entre os modelos no horizonte de
 um dia, seguido de queda de acurácia nos horizontes mais longos. A
@@ -123,30 +198,68 @@ distintas, sugere que a perda de desempenho em horizontes estendidos é uma
 limitação estrutural de modelos baseados em atributos defasados da própria
 série, e não uma particularidade dos dados do Rio Madeira.
 
-\section{Discussão das Limitações do Experimento}
+\subsection{Discussão das Limitações do Experimento}
 \label{sec:result_limitacoes}
 
-A comparação completa entre SARIMA, XGBoost e LSTM está disponível somente para
-sete dias. Como os horizontes de 1, 15 e 30 dias foram calculados apenas para
-o XGBoost, não é possível determinar qual dos três modelos seria superior nesses
-horizontes sem novos treinamentos.
+A comparação direta entre SARIMA, XGBoost e LSTM foi realizada no horizonte
+comum de sete dias, no qual cada abordagem evidencia características
+complementares: o SARIMA fornece uma referência estatística interpretável, o
+XGBoost permite incorporar atributos hidrometeorológicos e a LSTM modela
+dependências temporais por meio de sequências de observações. Para os horizontes
+de 1, 15 e 30 dias, os resultados do XGBoost evidenciam como sua precisão varia
+à medida que aumenta a antecedência da previsão.
 
 Os modelos também não utilizam o mesmo conjunto de variáveis de entrada.
 SARIMA e LSTM usam apenas a cota adotada, enquanto o XGBoost utiliza atributos
 derivados e outras variáveis numéricas. Portanto, a comparação representa
 configurações preditivas distintas, e não apenas algoritmos distintos.
 
-Por fim, a LSTM deve ser aperfeiçoada antes de novos experimentos: o
-escalonador é ajustado com toda a série antes da divisão entre treino e teste,
-e o conjunto de teste é usado como validação no \textit{early stopping}. Essa
-prática pode introduzir vazamento de informação. O escalonador deve ser
-ajustado somente com o treinamento e uma parcela cronológica desse conjunto
-deve ser usada para validação.
+O protocolo da LSTM foi estruturado com divisões cronológicas de treino,
+validação e teste, e o escalonador passou a ser ajustado somente com os dados
+de treino. Ainda assim, novos experimentos com validação cruzada temporal e
+outras configurações de arquitetura podem ampliar a robustez da avaliação.
+
+Também não foram executados um \textit{baseline} de persistência, o teste de
+Diebold--Mariano, a validação cruzada temporal completa nem intervalos de
+previsão. Por isso, os resultados mostram que a LSTM apresentou o menor erro
+observado neste experimento, mas não demonstram, por si só, superioridade
+estatística nem suficiência para uso autônomo em decisões críticas.
+
+\section{Análise de Interpretabilidade com SHAP}
+\label{sec:result_shap}
+
+A Figura~\ref{fig:shap} apresenta o \textit{summary plot} dos valores SHAP
+para o modelo XGBoost treinado no horizonte de sete dias. Os atributos
+estão ordenados por importância global média.
+
+\begin{figure}[htb]
+	\centering
+	\caption{Importância dos atributos via SHAP — XGBoost, horizonte 7 dias.}
+	\label{fig:shap}
+	\includegraphics[width=0.85\textwidth]{dados/figuras/shap_summary.png}
+	\fonte{Elaborado pelo autor (2026).}
+\end{figure}
+
+Observa-se que \texttt{cota\_sensor} é o atributo de maior importância global,
+seguido por \texttt{cota\_max\_7d}. Valores elevados desses atributos estão
+associados, predominantemente, a contribuições SHAP positivas, isto é, a
+previsões de cotas futuras mais altas. Os componentes sazonais
+\texttt{dia\_ano\_cos}, \texttt{mes\_cos} e \texttt{mes\_sin} também aparecem
+entre os atributos mais relevantes, indicando que o modelo explora a variação
+anual da dinâmica do rio. As variáveis \texttt{cota\_lag\_1d} e
+\texttt{cota\_mm\_15d} complementam essa explicação ao representar o nível
+recente e seu comportamento médio. A chuva e a vazão não figuram entre os 15
+atributos de maior importância nesta execução. Isso descreve o comportamento do
+XGBoost para a estação e o horizonte analisados, mas não permite concluir que
+chuva ou vazão não exerçam influência causal sobre a dinâmica do rio.
 
 \section{Síntese dos Resultados}
 \label{sec:sintese_resultados}
 
-Em síntese, o SARIMA foi o modelo mais preciso no horizonte comum de sete dias.
-A LSTM apresentou resultado competitivo, mas inferior ao SARIMA. O XGBoost
-demonstrou elevada precisão em previsões de curto prazo, principalmente para um
-dia, e perda progressiva de desempenho nos horizontes mais longos.
+Em síntese, a LSTM apresentou o menor erro no horizonte comum de sete dias,
+seguida pelo SARIMA e pelo XGBoost. O XGBoost demonstrou elevada precisão em
+previsões de curto prazo, principalmente para um dia, e perda progressiva de
+desempenho nos horizontes mais longos. Esses resultados devem ser interpretados
+à luz das diferenças entre os conjuntos de entrada, da descontinuidade pontual
+na série e das limitações de avaliação discutidas neste capítulo.
+

@@ -7,10 +7,9 @@
 \imprimirautorcitacao. \imprimirtitulo. \imprimirdata. \pageref {LastPage} f. \imprimirprojeto\ – \imprimirprograma, \imprimirinstituicao. \imprimirlocal, \imprimirdata.\\
 %---------------------------------------------------------------------------------------
 
-O Resumo é um elemento obrigatório em tese, dissertação, monografia e TCC, constituído de uma seqüência de frases concisas e objetivas, fornecendo uma visão rápida e clara do conteúdo do estudo. O texto deverá conter no máximo 500 palavras e ser antecedido
-pela referência do estudo. Também, não deve conter citações. O resumo deve ser redigido em parágrafo único, espaçamento simples e seguido das palavras representativas do conteúdo do estudo, isto é, palavras-chave, em número de três a cinco, separadas entre si por ponto e finalizadas também por ponto. Usar o verbo na terceira pessoa do singular, com linguagem impessoal, bem como fazer uso, preferencialmente, da voz ativa. Texto contendo um único parágrafo.\\
+Desenvolve-se uma solução computacional para a previsão da cota do Rio Madeira na estação fluviométrica 15380000, localizada em Porto Velho--RO. Utilizam-se dados telemétricos da Agência Nacional de Águas e Saneamento Básico, submetidos à reamostragem diária, ao tratamento de lacunas, à identificação de valores discrepantes e à engenharia de atributos. São avaliados os modelos SARIMA, XGBoost e LSTM por meio das métricas RMSE, MAE e $R^2$. No horizonte comum de sete dias, em 781 datas de avaliação, a LSTM apresentou RMSE de 110,863 cm, MAE de 78,029 cm e $R^2$ de 0,9478; o SARIMA apresentou RMSE de 123,174 cm, MAE de 81,913 cm e $R^2$ de 0,9355; e o XGBoost apresentou RMSE de 141,957 cm, MAE de 104,250 cm e $R^2$ de 0,9143. A análise multi-horizonte do XGBoost indicou redução da acurácia com o aumento do horizonte, de RMSE de 49,880 cm em um dia para 192,742 cm em 30 dias. Complementarmente, disponibiliza-se um painel interativo para visualização da série histórica, das previsões e das métricas. Os resultados atendem ao objetivo de desenvolver e avaliar uma solução computacional de apoio ao monitoramento hidrológico, com interpretação condicionada às limitações metodológicas do experimento. A LSTM foi avaliada com divisão cronológica entre treino, validação e teste, e com normalização ajustada exclusivamente aos dados de treino.\\
 
-\textbf{Palavras-chave}: Palavra. Segunda Palavra. Outra palavra.
+\textbf{Palavras-chave}: Previsão hidrológica. Rio Madeira. Séries temporais. Aprendizado de máquina. Redes neurais.
 
 \end{SingleSpacing}
 
