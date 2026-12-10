@@ -12,7 +12,7 @@ Este capítulo descreve os procedimentos metodológicos adotados no desenvolvime
 
 Este trabalho caracteriza-se como uma pesquisa de natureza aplicada, com abordagem quantitativa e caráter exploratório-experimental. É aplicada porque tem como finalidade a geração de conhecimento voltado à resolução de um problema concreto, voltado à previsão de níveis críticos do Rio Madeira, e não apenas o avanço teórico do conhecimento científico. É quantitativa porque se baseia na coleta, no tratamento estatístico e na modelagem matemática de séries temporais numéricas, avaliadas por meio de métricas objetivas de erro. É exploratório-experimental porque envolve a comparação sistemática de diferentes técnicas preditivas (estatísticas e de aprendizado de máquina), testando hipóteses sobre qual abordagem melhor captura a dinâmica hidrológica da região em diferentes horizontes de previsão.
 
-A pesquisa utiliza exclusivamente dados secundários, de domínio público, disponibilizados pela Agência Nacional de Águas e Saneamento Básico (ANA), não envolvendo experimentação com seres humanos ou animais. Do ponto de vista metodológico, o trabalho está dividido em quatro etapas principais, que estruturam as seções seguintes deste capítulo: (i) coleta e armazenamento dos dados históricos; (ii) tratamento, limpeza e engenharia de atributos; (iii) desenvolvimento e comparação de modelos preditivos; e (iv) construção de um painel interativo para visualização dos resultados.
+A pesquisa utiliza exclusivamente dados secundários, de domínio público, disponibilizados pela ANA, não envolvendo experimentação com seres humanos ou animais. Do ponto de vista metodológico, o trabalho está dividido em quatro etapas principais, que estruturam as seções seguintes deste capítulo: (i) coleta e armazenamento dos dados históricos; (ii) tratamento, limpeza e engenharia de atributos; (iii) desenvolvimento e comparação de modelos preditivos; e (iv) construção de um painel interativo para visualização dos resultados.
 
 \section{Coleta e Tratamento de Dados}
 \label{sec:coleta_tratamento}
@@ -20,7 +20,7 @@ A pesquisa utiliza exclusivamente dados secundários, de domínio público, disp
 \subsection{Fonte dos Dados}
 \label{subsec:fonte_dados}
 
-Os dados hidrológicos utilizados neste trabalho têm como fonte primária o serviço telemétrico da Agência Nacional de Águas e Saneamento Básico (ANA), acessado por meio do portal HidroWeb. Foram coletadas as séries históricas de estações fluviométricas localizadas no estado de Rondônia, com destaque para a estação de código 15380000, situada em Porto Velho, no Rio Madeira, foco principal desta pesquisa.
+Os dados hidrológicos utilizados neste trabalho têm como fonte primária o serviço telemétrico da ANA, acessado por meio do portal HidroWeb. Foram coletadas as séries históricas de estações fluviométricas localizadas no estado de Rondônia, com destaque para a estação de código 15380000, situada em Porto Velho, no Rio Madeira, foco principal desta pesquisa.
 
 Do conjunto de variáveis disponibilizadas pela ANA, a \texttt{cota\_adotada} (nível do rio, em centímetros, correspondente ao valor oficial adotado pela ANA para a estação) é utilizada como variável-alvo e como base para atributos derivados. O XGBoost também pode utilizar variáveis numéricas disponíveis após o pré-processamento, incluindo \texttt{cota\_sensor}, \texttt{chuva\_adotada}, \texttt{chuva\_acumulada} e \texttt{vazao\_adotada}, quando presentes. A seleção efetiva dos atributos é descrita na Subseção~\ref{subsec:engenharia_atributos}.
 
@@ -36,9 +36,20 @@ Além das tabelas de dados brutos, o banco conta com duas tabelas de apoio, cria
 \subsection{Aquisição dos Dados via ANA}
 \label{subsec:aquisicao_api}
 
-A aquisição é realizada por meio da Interface de Programação de Aplicações (API) telemétrica da Agência Nacional de Águas e Saneamento Básico (ANA).
+A aquisição é realizada por meio da Interface de Programação de Aplicações (API) telemétrica da ANA, cuja documentação é disponibilizada na interface Swagger/HidroWeb \cite{anaHidroWeb}.
 
-A coleta dos dados brutos é realizada por meio de \textit{scripts} de automação em Python, executados em duas etapas sequenciais. Na primeira, um \textit{script} de povoamento processa um arquivo no formato \textit{JavaScript Object Notation} (JSON), exportado do portal HidroWeb, contendo os metadados de todas as estações de monitoramento localizadas em Rondônia, e insere esses registros na tabela \texttt{estacoes\_rondonia}. A estrutura da tabela é inferida dinamicamente a partir das chaves e dos tipos de dados presentes no JSON, conferindo flexibilidade ao esquema caso o formato de exportação da ANA seja atualizado.
+A coleta dos dados brutos é realizada por meio de \textit{scripts} de automação em Python, executados em duas etapas sequenciais. Na primeira, o recurso \texttt{GET /EstacoesTelemetricas/HidroInventarioEstacoes/v1} fornece os metadados das estações, tais como código, nome, coordenadas, município, rio e situação operacional. A resposta, no formato \textit{JavaScript Object Notation} (JSON), é processada e inserida na tabela \texttt{estacoes\_rondonia}. A estrutura da tabela é inferida dinamicamente a partir das chaves e dos tipos de dados presentes no JSON, conferindo flexibilidade ao esquema caso o formato da ANA seja atualizado.
+
+A Figura~\ref{fig:resposta_api_ana} apresenta um exemplo da resposta retornada pela API para a estação 15380000. Os campos destacados na estrutura JSON são empregados para associar as medições telemétricas aos metadados cadastrais da estação.
+
+\begin{figure}[htb]
+    \centering
+    \captionsetup{font=footnotesize,justification=centering,singlelinecheck=false}
+    \caption{Exemplo de resposta da API da ANA para o inventário da estação 15380000.}
+    \label{fig:resposta_api_ana}
+    \includegraphics[width=\textwidth]{dados/figuras/resposta_api_ana.png}
+    \begin{center}\footnotesize\fonte{ANA (2026).}\end{center}
+\end{figure}
 
 Na segunda etapa, um \textit{script} realiza a coleta das séries históricas propriamente ditas, consumindo o serviço telemétrico da ANA (\textit{HidroWebService}) por meio de autenticação via \textit{token}, renovado automaticamente a cada expiração. Para cada estação fluviométrica cadastrada, o \textit{script} consulta os dados em janelas de sete dias, de forma incremental, a partir do ano de 2005 até a data de execução, respeitando um intervalo mínimo entre requisições consecutivas para não sobrecarregar a API pública. O processo conta com mecanismos de retomada (\textit{checkpoint}), que registram em disco o progresso da coleta por estação e data, permitindo a continuidade da importação em caso de interrupção, e com uma rotina de detecção de repetições, que avança automaticamente a busca caso a API retorne reiteradamente o mesmo intervalo de datas. A inserção dos registros utiliza a cláusula \texttt{ON CONFLICT ... DO NOTHING}, garantindo idempotência do processo de importação e evitando duplicidade de medições para a mesma estação e instante de tempo.
 
@@ -49,7 +60,7 @@ Diferentemente de versões preliminares do projeto, a arquitetura atual depende 
 
 Os dados brutos, extraídos em frequência irregular devido às múltiplas leituras horárias provenientes dos sensores telemétricos, passam por uma etapa de reamostragem para frequência diária, calculada pela média das medições de cada dia. Na primeira etapa de tratamento, lacunas nas séries de cota e de vazão são preenchidas por interpolação temporal limitada a sete dias consecutivos sem dado observado. Já as lacunas na série de chuva são tratadas como ausência de precipitação (valor zero), hipótese razoável dado que falhas no pluviômetro tendem a ser eventos pontuais e não se relacionam sistematicamente com dias de chuva intensa. Procedimentos de controle de qualidade, identificação de falhas e tratamento explícito de observações ausentes são relevantes para evitar que problemas de medição sejam incorporados à análise hidrológica \cite{fiebrich2010}.
 
-Após a identificação de valores discrepantes, as observações removidas são reinterpoladas para preservar a continuidade exigida pelos modelos. Na implementação utilizada nesta pesquisa, essa segunda interpolação não impõe limite de duração; portanto, a série final pode conter trechos interpolados superiores a sete dias quando há lacunas combinadas com remoção de valores discrepantes. Essa escolha reproduz exatamente o processamento empregado nos resultados, mas constitui uma limitação: valores interpolados em intervalos longos não devem ser interpretados como observações telemétricas efetivamente registradas.
+Após a identificação de valores discrepantes, as observações removidas são reinterpoladas somente em lacunas de até sete dias. Dias interpolados podem compor janelas de entrada necessárias à continuidade temporal dos modelos, mas são excluídos das métricas de teste; assim, nenhum valor sintético é tratado como referência observada.
 
 \subsection{Detecção de Outliers}
 \label{subsec:deteccao_outliers}
@@ -59,7 +70,9 @@ Após a reamostragem, valores discrepantes na série de cota são identificados 
 \subsection{Construção do Índice de Seca}
 \label{subsec:construcao_indice_seca}
 
-Para viabilizar a classificação objetiva da severidade da seca ao longo do tempo, foi desenvolvido um índice ordinal estruturado em quatro níveis crescentes de criticidade: Normal, Atenção, Alerta e Crítico. A proposta é fundamentada em limiares hidrológicos e percentis históricos, abordagens empregadas na caracterização de secas fluviométricas \cite{tallaksen2004,vanloon2015}. A classificação pode ser realizada de duas formas: (i) por limiares absolutos de cota cadastrados individualmente por estação, quando disponíveis, expressos em centímetros ou metros; ou (ii) na ausência de limiares cadastrados, por percentis históricos da própria série ($p_{10}$, $p_{25}$ e $p_{40}$), utilizados como mecanismo de \textit{fallback}. Essa abordagem dual permite que o sistema seja estendido a outras estações fluviométricas da bacia, mesmo sem o levantamento prévio de cotas críticas específicas, ao mesmo tempo em que preserva a possibilidade de calibração fina para estações com conhecimento hidrológico consolidado, como a de Porto Velho.
+Para viabilizar a classificação objetiva da severidade da seca ao longo do tempo, foi desenvolvido um índice ordinal estruturado em quatro níveis crescentes de criticidade: Normal, Atenção, Alerta e Crítico. A proposta é fundamentada em limiares hidrológicos e percentis históricos, abordagens empregadas na caracterização de secas fluviométricas \cite{tallaksen2004,vanloon2015}. A classificação pode ser realizada de duas formas: (i) por limiares absolutos de cota cadastrados individualmente por estação, quando disponíveis, expressos em centímetros ou metros; ou (ii) na ausência de limiares cadastrados, por percentis históricos da própria série ($p_{10}$, $p_{25}$ e $p_{40}$), utilizados como mecanismo de \textit{fallback}.
+
+O uso de limiares e percentis permite relacionar a classificação à distribuição histórica observada e, ao mesmo tempo, acomodar conhecimentos locais sobre cotas críticas. Essa estratégia é compatível com abordagens de caracterização de secas hidrológicas que combinam indicadores derivados da série e informações específicas da bacia \cite{tallaksen2004,vanloon2015}. A abordagem dual permite que o sistema seja estendido a outras estações fluviométricas da bacia, mesmo sem o levantamento prévio de cotas críticas específicas, ao mesmo tempo em que preserva a possibilidade de calibração fina para estações com conhecimento hidrológico consolidado, como a de Porto Velho.
 
 \subsection{Engenharia de Atributos e Variáveis de Modelagem}
 \label{subsec:engenharia_atributos}
@@ -111,7 +124,7 @@ Foram desenvolvidos e comparados três modelos preditivos, escolhidos de modo a 
 \subsection{SARIMA}
 \label{subsec:sarima}
 
-O SARIMA (\textit{Seasonal Autoregressive Integrated Moving Average}) é uma extensão do modelo ARIMA que incorpora explicitamente um componente sazonal, adequada para séries que apresentam simultaneamente autocorrelação, tendência e um padrão cíclico recorrente conforme proposto por \citeauthoronline{boxJenkins1970} (\citeyear{boxJenkins1970}). Um modelo SARIMA$(p,d,q)(P,D,Q)_s$ é formalmente definido por:
+O SARIMA (\textit{Seasonal Autoregressive Integrated Moving Average}) é uma extensão do modelo ARIMA que incorpora explicitamente um componente sazonal, adequada para séries que apresentam simultaneamente autocorrelação, tendência e um padrão cíclico recorrente \cite{boxJenkins1970}. Um modelo SARIMA$(p,d,q)(P,D,Q)_s$ é formalmente definido por:
 
 \begin{equation}
     \phi_p(B)\,\Phi_P(B^s)\,(1-B)^d(1-B^s)^D\,y_t = \theta_q(B)\,\Theta_Q(B^s)\,\varepsilon_t
@@ -143,7 +156,7 @@ com treinamento guiado pela minimização de uma função objetivo regularizada:
 
 Neste trabalho, o modelo foi configurado com 500 estimadores, profundidade máxima de 6, taxa de aprendizado de 0,05, amostragem de 80\% das observações e das colunas por árvore (\textit{subsample} e \textit{colsample\_bytree}), peso mínimo por folha de 3 e regularização L1 e L2 de, respectivamente, 0,1 e 1,0. O uso de regularização e de amostragem parcial busca mitigar o sobreajuste, risco relevante dado o número elevado de atributos derivados na etapa de engenharia de atributos (Seção~\ref{subsec:engenharia_atributos}).
 
-Diferentemente do SARIMA, o XGBoost recebe como entrada a matriz multivariada de atributos construída a partir da cota, da chuva e, quando disponível, da vazão --- incluindo variáveis defasadas, estatísticas móveis, indicadores de tendência e componentes de sazonalidade. O modelo é treinado separadamente para cada horizonte de previsão avaliado, sendo a variável-alvo a cota observada $h$ dias à frente do instante de cada observação de entrada, conforme a formulação supervisionada do método \cite{chen2016}.
+Diferentemente do SARIMA, o XGBoost recebe como entrada a matriz multivariada de atributos construída a partir da cota, da chuva e, quando disponível, da vazão, a qual contempla variáveis defasadas, estatísticas móveis, indicadores de tendência e componentes de sazonalidade. O modelo é treinado separadamente para cada horizonte de previsão avaliado, sendo a variável-alvo a cota observada $h$ dias à frente do instante de cada observação de entrada, conforme a formulação supervisionada do método \cite{chen2016}.
 
 \subsection{LSTM}
 \label{subsec:lstm}
@@ -169,8 +182,10 @@ Na implementação deste trabalho, a série de cota é reorganizada em pares de 
 \subsection{Divisão Treino/Validação/Teste e Protocolo de Avaliação}
 \label{subsec:divisao_treino_teste}
 
-A série diária efetivamente utilizada contém 4146 observações válidas de cota,
-entre 16 de junho de 2015 e 21 de outubro de 2026. Embora a rotina de coleta
+A série cobre 4146 dias de calendário, entre 16 de junho de 2015 e 21 de
+outubro de 2026, dos quais 4041 possuem leitura bruta de cota. Após o
+tratamento limitado de lacunas, os dias interpolados podem ser utilizados como
+entrada, mas não integram o cálculo das métricas. Embora a rotina de coleta
 esteja programada para consultar dados desde 2005, essa data representa apenas
 o início da busca na API, e não o início efetivo da série disponível para a
 estação 15380000. As partições são cronológicas, sem embaralhamento, para que
@@ -241,31 +256,6 @@ quantifica a contribuição agregada de cada atributo em todas as árvores, o
 SHAP permite analisar a direção e a magnitude da contribuição de cada
 variável em cada observação individual, viabilizando discussões hidrológicas
 mais finas sobre o comportamento do modelo.
-
-\section{Painel Interativo}
-\label{sec:painel_interativo}
-
-Com o objetivo de tornar os resultados acessíveis a gestores públicos e à comunidade técnica, foi desenvolvido um painel interativo em Python, utilizando a biblioteca Dash sobre a \textit{engine} de gráficos Plotly, com componentes visuais baseados em Bootstrap. A aplicação é estruturada em torno de \textit{callbacks} reativos, que atualizam a interface automaticamente conforme o usuário seleciona o período histórico, o horizonte de comparação entre modelos e as séries auxiliares a serem exibidas (médias móveis de 7 e 30 dias e faixas de seca). A interface é composta pelos seguintes elementos:
-
-\begin{itemize}
-    \item \textbf{Indicadores-chave de desempenho (KPIs):} cota atual, nível de seca vigente, variação da cota nos últimos 7 dias e número de dias em nível crítico no período selecionado;
-    \item \textbf{Gráfico histórico:} série de cota sobreposta a faixas coloridas correspondentes aos níveis de seca (crítico, atenção, alerta), com opção de exibição das médias móveis;
-    \item \textbf{Gráfico comparativo:} confronto entre os valores reais e as previsões de cada modelo no período de teste, para o horizonte selecionado, permitindo a inspeção visual do erro de previsão ao longo do tempo;
-    \item \textbf{Gráfico de previsão futura:} histórico recente da cota seguido das projeções de cada modelo além da última data observada, com marcação visual do ponto de corte entre dados observados e previstos;
-    \item \textbf{Tabelas de métricas e de previsões futuras:} exibidas com ordenação nativa, permitindo a comparação numérica direta entre modelos.
-\end{itemize}
-
-Assim como na camada de dados, o painel foi projetado com resiliência operacional: caso as métricas ou previsões de um modelo ainda não tenham sido geradas ou persistidas no banco, a interface exibe mensagens orientando a execução prévia do \textit{pipeline} de treinamento, em vez de interromper o fluxo ou apresentar dados incompletos sem aviso.
-
-A Figura~\ref{fig:painel_interativo} ilustra a interface utilizada para consulta dos resultados. Nela, os indicadores resumem a situação recente da estação e os gráficos permitem consultar a série histórica, as faixas de seca, a comparação no período de teste e as previsões futuras dos modelos.
-
-\begin{figure}[htb]
-    \centering
-    \caption{Painel interativo para consulta de dados, previsões e métricas da estação 15380000.}
-    \label{fig:painel_interativo}
-    \includegraphics[width=\textwidth]{dados/figuras/dashboard_resultados.png}
-    \fonte{Elaborado pelo autor (2026).}
-\end{figure}
 
 \section{Ferramentas e Tecnologias Utilizadas}
 \label{sec:ferramentas_tecnologias}

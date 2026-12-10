@@ -49,8 +49,7 @@ enquanto a precipitação expressa a lâmina de chuva registrada em uma localida
 
 A interpretação conjunta dessas variáveis contribui para compreender a dinâmica
 de um curso d'água e acompanhar eventos de cheia, vazante e seca
-\cite{gestaoAguaBrasil2001}. No Brasil, a Agência Nacional de Águas e
-Saneamento Básico (ANA) disponibiliza dados hidrológicos por meio do HidroWeb e
+\cite{gestaoAguaBrasil2001}. No Brasil, a ANA disponibiliza dados hidrológicos por meio do HidroWeb e
 de serviços de consulta telemétrica. Esses serviços oferecem séries de nível,
 chuva e vazão, incluindo dados consistidos (adotados) e dados brutos provenientes
 das estações de monitoramento \cite{anaHidroWeb}.
@@ -91,7 +90,7 @@ de explicar a variabilidade observada. O uso conjunto de RMSE e MAE permite
 uma análise mais completa, pois as métricas possuem sensibilidades distintas a
 erros extremos \cite{chai2014,willmott2005}.
 
-\section{Modelos Preditivos para Séries Temporais}
+\subsection{Modelos Preditivos para Séries Temporais}
 \label{sec:modelos_preditivos}
 
 Esta seção apresenta os modelos selecionados para o experimento. As abordagens
@@ -102,7 +101,7 @@ gradiente em árvores de decisão; e a LSTM é uma arquitetura de rede neural
 recorrente projetada para aprender dependências de longo prazo em sequências
 temporais \cite{boxJenkins1970,chen2016,hochreiter1997}.
 
-\subsection{SARIMA}
+\subsubsection{SARIMA}
 \label{subsec:fund_sarima}
 
 O SARIMA (\textit{Seasonal Autoregressive Integrated Moving Average}) é uma
@@ -117,7 +116,7 @@ os componentes sazonais; e $s$ representa o período sazonal.
 \theta_q(B)\Theta_Q(B^s)\varepsilon_t.
 \end{equation}
 
-\subsection{XGBoost}
+\subsubsection{XGBoost}
 \label{subsec:fund_xgboost}
 
 O XGBoost (\textit{Extreme Gradient Boosting}) é uma implementação de
@@ -133,7 +132,7 @@ final é dada pela soma das contribuições das árvores:
 Essa abordagem é adequada para dados tabulares e permite explorar relações não
 lineares entre atributos temporais, meteorológicos e hidrológicos.
 
-\subsection{LSTM}
+\subsubsection{LSTM}
 \label{subsec:fund_lstm}
 
 As redes LSTM (\textit{Long Short-Term Memory}) são arquiteturas recorrentes
@@ -158,8 +157,7 @@ essa produção, destacando convergências, divergências de desempenho entre
 técnicas e lacunas que justificam a proposta.
 
 No cenário nacional, o SARIMA é amplamente utilizado para previsão de vazões
-médias mensais em bacias brasileiras. Pinto, Lima e Zanetti
-\cite{pinto2015analise} compararam modelos da família ARIMA para o Rio Doce,
+médias mensais em bacias brasileiras. \citeonline{pinto2015analise} compararam modelos da família ARIMA para o Rio Doce,
 em Colatina (ES), obtendo ajustes satisfatórios para a sazonalidade da série.
 Como o estudo trata de vazão média mensal, sua contribuição para esta pesquisa
 é metodológica; não se trata de uma validação direta para a previsão diária de
@@ -170,10 +168,10 @@ diária em vez de mensal.
 
 No âmbito internacional, a comparação entre modelos de aprendizado de
 máquina e redes recorrentes tem produzido resultados heterogêneos, sem um
-vencedor único entre as abordagens. Le et al. \cite{le2021} verificaram que
+vencedor único entre as abordagens. \citeonline{le2021} verificaram que
 modelos baseados em LSTM superaram redes neurais convencionais e
 convolucionais na previsão de vazão da bacia do Rio Vermelho, no Vietnã.
-Danesh et al. \cite{danesh2025comparative} chegaram a uma conclusão semelhante ao comparar
+\citeonline{danesh2025comparative} chegaram a uma conclusão semelhante ao comparar
 modelos de aprendizado de máquina (\textit{random forest}, árvore de decisão
 e $k$-vizinhos mais próximos) com arquiteturas de aprendizado profundo
 (Rede Neural Convolucional (CNN), LSTM e um modelo híbrido CNN-LSTM) em duas estações do Rio McKenzie,
@@ -182,13 +180,11 @@ consistentemente superior.
 
 Por outro lado, outros estudos indicam que modelos baseados em árvores podem
 igualar ou superar redes neurais recorrentes, especialmente em horizontes
-curtos. Szczepanek \cite{szczepanek2022} constatou que o XGBoost produziu
+curtos. \citeonline{szczepanek2022} constatou que o XGBoost produziu
 previsões diárias de vazão competitivas em uma bacia montanhosa, quando
-comparado a outras implementações de \textit{gradient boosting}. Hameed et
-al. \cite{hameed2025forecasting} relataram que o XGBoost superou tanto a LSTM quanto o
+comparado a outras implementações de \textit{gradient boosting}. \citeonline{hameed2025forecasting} relataram que o XGBoost superou tanto a LSTM quanto o
 \textit{random forest} na previsão mensal de vazão em uma bacia glacial na
-Suíça, inclusive na identificação de pontos de inflexão da série. Prakash e
-Tripura \cite{prakash2026comparative} avaliaram \textit{random forest}, XGBoost e LSTM
+Suíça, inclusive na identificação de pontos de inflexão da série. \citeonline{prakash2026comparative} avaliaram \textit{random forest}, XGBoost e LSTM
 em horizontes de 1 a 30 dias na bacia do Rio Gandak, na Índia, e observaram
 que os três modelos mantiveram bom desempenho no horizonte de um dia, com
 degradação de acurácia à medida que o horizonte de previsão aumentava —

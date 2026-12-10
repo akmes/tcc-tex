@@ -242,7 +242,7 @@ def limpar_e_resamplear(df, freq="D"):
             outlier_idx = cota_valida.index[z > 4]
             df_res.loc[outlier_idx, "cota_adotada"] = np.nan
             df_res["cota_adotada"] = df_res["cota_adotada"].interpolate(
-                method="time")
+                method="time", limit=7)
     return df_res
 \end{lstlisting}
 
@@ -430,7 +430,11 @@ def treinar_lstm(modelo, X_train, y_train,
 
 Este apêndice apresenta as rotinas de \textit{baseline}, validação cruzada
 temporal, teste de Diebold-Mariano, análise SHAP e construção de intervalos
-de previsão.
+de previsão. O \textit{baseline} de persistência e o teste de
+Diebold--Mariano foram executados para o experimento reportado na
+Seção~\ref{sec:result_7dias}. As rotinas de validação cruzada temporal e de
+intervalos de previsão permanecem como extensões implementadas na base de
+código e não compõem a rodada experimental apresentada neste trabalho.
 
 \section{Baseline de persistência}
 

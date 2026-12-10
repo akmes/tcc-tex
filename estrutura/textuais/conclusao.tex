@@ -5,11 +5,11 @@ Este capítulo encerra o trabalho a partir dos resultados apresentados e discuti
 
 O trabalho teve como objetivo desenvolver uma solução computacional para a previsão da cota do Rio Madeira, utilizando dados hidrológicos da estação 15380000, localizada em Porto Velho--RO. Para alcançar esse objetivo, foram integradas diferentes etapas, incluindo a coleta e o armazenamento dos dados, o pré-processamento das séries temporais, a construção de atributos, o treinamento dos modelos preditivos e a visualização dos resultados por meio de um painel interativo.
 
-Foram avaliadas três abordagens de previsão: SARIMA, XGBoost e LSTM. Considerando as 781 datas comuns ao horizonte de sete dias, a LSTM apresentou o melhor desempenho, com RMSE de 110,863 cm, MAE de 78,029 cm e $R^2$ de 0,9478. O SARIMA obteve o segundo melhor desempenho (RMSE de 123,174 cm), seguido pelo XGBoost (RMSE de 141,957 cm). Esse resultado sugere que, para a série temporal e o período analisados, a LSTM foi capaz de representar adequadamente dependências temporais da cota.
+Foram avaliadas três abordagens de previsão: SARIMA, XGBoost e LSTM. Nas 744 datas comuns com observação telemétrica válida no horizonte de sete dias, a LSTM apresentou o menor RMSE médio, de 117,948 cm; o XGBoost e o SARIMA apresentaram, respectivamente, 122,570 cm e 122,588 cm. A vantagem da LSTM deve ser interpretada com cautela à luz do teste estatístico.
 
-Embora as métricas indiquem bom ajuste relativo, o RMSE de aproximadamente 1,11 m e o MAE de 0,78 m da LSTM exigem interpretação operacional cuidadosa. O sistema deve ser utilizado como apoio ao monitoramento e à análise técnica, pois a aceitação do erro para alertas depende de tolerâncias que precisam ser definidas pelos órgãos responsáveis pela gestão hídrica.
+Embora as métricas indiquem bom ajuste relativo, o RMSE de aproximadamente 1,18 m e o MAE de 0,81 m da LSTM exigem interpretação operacional cuidadosa. O sistema deve ser utilizado como apoio ao monitoramento e à análise técnica, pois a aceitação do erro para alertas depende de tolerâncias que precisam ser definidas pelos órgãos responsáveis pela gestão hídrica.
 
-A avaliação do XGBoost em diferentes horizontes de previsão evidenciou uma redução de desempenho à medida que aumenta a distância temporal da previsão. Para um dia à frente, o modelo apresentou RMSE de 49,880 cm e $R^2$ de 0,9895. Para o horizonte de 30 dias, por outro lado, o RMSE aumentou para 192,742 cm, enquanto o $R^2$ foi reduzido para 0,8393. Esse comportamento é compatível com o aumento da incerteza associado a previsões realizadas para horizontes temporais mais longos.
+A avaliação do XGBoost evidenciou aumento do erro com o horizonte. Em um dia, o RMSE foi de 46,111 cm, mas a persistência apresentou 44,059 cm; a partir de sete dias, o XGBoost superou a persistência e, em 30 dias, obteve RMSE de 175,755 cm, inferior tanto à persistência quanto à climatologia.
 
 Como principal contribuição, o trabalho apresenta uma arquitetura integrada
 para o monitoramento hidrológico, capaz de organizar dados provenientes da
@@ -21,11 +21,13 @@ estudos posteriores e para o desenvolvimento de ferramentas de apoio ao
 acompanhamento das condições hidrológicas do Rio Madeira.
 
 Do ponto de vista metodológico, o trabalho também incorpora uma análise SHAP
-para interpretar a contribuição dos atributos utilizados pelo XGBoost. Como
-extensões do estudo, o \textit{baseline} de persistência, a validação cruzada
-temporal, o teste de Diebold--Mariano e os intervalos de previsão podem ser
-calculados para complementar a avaliação da acurácia e da incerteza dos
-modelos.
+para interpretar a contribuição dos atributos utilizados pelo XGBoost, um
+\textit{baseline} de persistência e o teste de Diebold--Mariano. Os modelos
+superaram a persistência em sete dias, porém o teste entre LSTM e SARIMA
+resultou em $p=0{,}052$; assim, não há evidência suficiente de diferença
+estatística ao nível de 5\% no período comum de avaliação. Como
+extensões, a validação cruzada temporal completa e os intervalos de previsão
+podem complementar a avaliação da robustez e da incerteza dos modelos.
 
 Apesar dos avanços, o estudo ainda apresenta limitações. A comparação
 completa entre SARIMA, XGBoost e LSTM permanece restrita ao horizonte de
@@ -34,10 +36,11 @@ variáveis de entrada, o que deve ser considerado na interpretação dos
 resultados comparativos. No caso da LSTM, a avaliação foi corrigida com
 divisão cronológica entre treino, validação e teste, além do ajuste do
 escalonador somente com os dados de treino. Permanecem, contudo,
-oportunidades de testar arquiteturas e configurações alternativas. A ausência
-de \textit{baseline} de persistência, teste de Diebold--Mariano, validação
-cruzada temporal completa e intervalos de previsão também impede afirmar
-superioridade estatística ou adoção autônoma do modelo em decisões críticas.
+oportunidades de testar arquiteturas e configurações alternativas. Embora o
+\textit{baseline} de persistência e o teste de Diebold--Mariano tenham
+fortalecido a comparação entre LSTM e SARIMA, a ausência de validação cruzada
+temporal completa e de intervalos de previsão ainda limita a generalização dos
+resultados e impede a adoção autônoma do modelo em decisões críticas.
 
 Como possibilidades de continuidade, recomenda-se: a aplicação da
 validação cruzada temporal e do teste de Diebold-Mariano também ao SARIMA
