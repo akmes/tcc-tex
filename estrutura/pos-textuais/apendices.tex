@@ -251,7 +251,7 @@ def limpar_e_resamplear(df, freq="D"):
 \begin{lstlisting}[language=Python, caption={Classificação dos níveis de seca.}, label={lst:seca}]
 def calcular_indice_seca(serie, limiares_absolutos=None, percentis=None):
     serie = serie.astype(float)
-    percentis = percentis or {"critico": 10, "atencao": 25, "alerta": 40}
+    percentis = percentis or {"critico": 10, "alerta": 25, "atencao": 40}
 
     if limiares_absolutos:
         limites = _normalizar_limiares_absolutos(limiares_absolutos)
@@ -259,23 +259,23 @@ def calcular_indice_seca(serie, limiares_absolutos=None, percentis=None):
     else:
         limites = {
             "critico": serie.quantile(percentis["critico"] / 100),
-            "atencao": serie.quantile(percentis["atencao"] / 100),
             "alerta": serie.quantile(percentis["alerta"] / 100),
+            "atencao": serie.quantile(percentis["atencao"] / 100),
         }
         origem = "percentis_historicos"
 
     def classificar(valor):
         if pd.isna(valor): return "Sem dados"
         if valor < limites["critico"]: return "Critico"
-        if valor < limites["atencao"]: return "Atencao"
         if valor < limites["alerta"]:  return "Alerta"
+        if valor < limites["atencao"]: return "Atencao"
         return "Normal"
 
     df_idx = pd.DataFrame(index=serie.index)
     df_idx["nivel_seca"] = serie.apply(classificar)
     df_idx["percentil"] = serie.rank(pct=True) * 100
     df_idx["origem_limiares"] = origem
-    return df_idx, limites["critico"], limites["atencao"], limites["alerta"]
+    return df_idx, limites["critico"], limites["alerta"], limites["atencao"]
 \end{lstlisting}
 
 \section{Engenharia de atributos para o XGBoost}
@@ -305,25 +305,11 @@ def criar_features(df, lags=None):
     df["rio_subindo"]        = (df["cota_diff_1d"] > 0).astype(int)
     df["rio_descendo"]       = (df["cota_diff_1d"] < 0).astype(int)
 
-    # Chuva acumulada
-    if "chuva_adotada" in df.columns:
-        chuva = df["chuva_adotada"].fillna(0)
-        for w in [3, 7, 15, 30]:
-            df[f"chuva_acum_{w}d"] = chuva.rolling(w, min_periods=1).sum()
-
-    # Vazao
-    if "vazao_adotada" in df.columns:
-        vazao = df["vazao_adotada"]
-        df["vazao_lag_1d"]  = vazao.shift(1)
-        df["vazao_mm_7d"]   = vazao.rolling(7, min_periods=1).mean()
-        df["vazao_diff_1d"] = vazao.diff(1)
-
     # Sazonalidade ciclica
     df["mes_sin"]      = np.sin(2 * np.pi * df.index.month / 12)
     df["mes_cos"]      = np.cos(2 * np.pi * df.index.month / 12)
     df["dia_ano_sin"]  = np.sin(2 * np.pi * df.index.dayofyear / 365.25)
     df["dia_ano_cos"]  = np.cos(2 * np.pi * df.index.dayofyear / 365.25)
-    df["tendencia"]    = np.arange(len(df))
     return df
 \end{lstlisting}
 
@@ -382,13 +368,19 @@ def treinar_xgboost(X_train, y_train, params=None):
     return modelo
 
 def preparar_xy_xgboost(df_features, horizonte=7):
-    """Desloca a variavel-alvo em h dias e separa X/y."""
+    """Usa atributos de cota/calendario e alvo como variacao de cota."""
     df = df_features.copy()
-    df["target"] = df["cota_adotada"].shift(-horizonte)
-    df = df.dropna(subset=["target"])
-    y = df["target"]
-    X = df.drop(columns=["target", "cota_adotada"])
-    return X, y, X.columns.tolist()
+    df["target_delta"] = df["cota_adotada"].shift(-horizonte) - df["cota_adotada"]
+    atributos = [c for c in df.columns if c.startswith((
+        "cota_lag_", "cota_mm_", "cota_min_", "cota_max_", "cota_amp_",
+        "cota_std_", "cota_diff_", "cota_tendencia_"
+    )) or c in {"rio_subindo", "rio_descendo", "mes_sin", "mes_cos",
+              "dia_ano_sin", "dia_ano_cos"}]
+    df = df.dropna(subset=atributos + ["target_delta"])
+    X = df[atributos]
+    y = df["target_delta"]
+    cota_origem = df["cota_adotada"]
+    return X, y, cota_origem, atributos
 \end{lstlisting}
 
 \section{Modelo LSTM}

@@ -58,7 +58,10 @@ A Figura~\ref{fig:comparacao_modelos_7dias} complementa a comparação numérica
 ao apresentar as cotas observadas e as previsões dos três modelos ao longo do
 período de teste. Visualmente, as previsões acompanham o ciclo sazonal de subida
 e descida do Rio Madeira, embora ocorram desvios mais evidentes em mudanças
-abruptas de nível.
+abruptas de nível. O trecho visualmente retilíneo entre janeiro e março de
+2026 deve ser interpretado com cautela, pois períodos sem observação
+telemétrica podem exigir interpolação para compor as janelas de entrada; tais
+datas não são usadas como referência no cálculo das métricas.
 
 \begin{figure}[htb]
 	\centering
@@ -73,7 +76,8 @@ calculados nas 744 datas comuns com observação telemétrica válida, entre 22 
 julho de 2024 e 21 de outubro de 2026. Os três modelos foram treinados somente
 com dados anteriores ao início desse período. Já a
 Tabela~\ref{tab:xgboost_multihorizonte} apresenta os resultados do XGBoost em
-todos os horizontes avaliados; para sete dias, utiliza 801 amostras de teste.
+todos os horizontes avaliados; para sete dias, utiliza as mesmas 744 datas
+observadas do período comum.
 
 Para assegurar uma comparação direta, as métricas da Tabela~\ref{tab:metricas_7dias}
 foram calculadas apenas nas datas presentes simultaneamente nas previsões dos
@@ -101,11 +105,9 @@ anterior ao teste.
 
 Essa comparação deve ser interpretada como uma avaliação de configurações
 preditivas, e não exclusivamente de algoritmos. SARIMA e LSTM utilizam a cota
-adotada, enquanto o XGBoost também utiliza atributos derivados e variáveis
-numéricas auxiliares. Além disso, em uma aplicação operacional, cada variável
-de entrada deve estar disponível no instante de emissão da previsão; dados
-incluídos ou corrigidos posteriormente não podem ser usados como se fossem
-conhecidos no passado.
+adotada diretamente, enquanto o XGBoost utiliza atributos derivados dessa
+mesma série e componentes calendáricos. Em uma aplicação operacional, cada
+atributo deve estar disponível no instante de emissão da previsão.
 
 Como referências, incluíram-se a persistência, que atribui à cota em $t+7$ o
 valor observado em $t$, e a climatologia por dia do ano, calculada somente no
@@ -180,7 +182,7 @@ calculadas a partir das previsões salvas pelo projeto.
 		30 dias & 733 & 175,755 & 288,505 & 179,925 & 39,1\% \\
 		\hline
 	\end{tabular}
-	\fonte{Elaborado pelo autor (2026). Nota: valores de RMSE em cm. \textsuperscript{a}Skill $=1-\mathrm{RMSE}_{XGB}/\mathrm{RMSE}_{Persistência}$.}
+	\fonte{Elaborado pelo autor (2026). Nota: valores de RMSE em cm. \textsuperscript{a}Skill $=1-\mathrm{RMSE}_{\mathrm{XGB}}/\mathrm{RMSE}_{\text{Persistência}}$.}
 \end{table}
 
 A Figura~\ref{fig:degradacao_xgboost} representa graficamente a evolução do
@@ -195,38 +197,39 @@ medida que o instante previsto se distancia dos dados de entrada.
 	\fonte{Elaborado pelo autor (2026).}
 \end{figure}
 
-O erro do XGBoost aumenta com o horizonte, mas não de forma estritamente
-gradual: o RMSE passa de 46,111 cm em um dia para 122,570 cm em sete dias e
+O erro do XGBoost aumenta com o horizonte de forma monotônica, porém não
+linear: o RMSE passa de 46,111 cm em um dia para 122,570 cm em sete dias e
 175,755 cm em 30 dias. A persistência é a referência mais forte em um dia;
 porém, o XGBoost passa a superá-la a partir de sete dias. Em 30 dias, também
 supera a climatologia, indicando que atributos de cota e sazonalidade preservam
 informação preditiva útil em horizontes mais longos.
 
-Esse padrão de degradação converge com o relatado por Prakash e Tripura
-\cite{prakash2026comparative}, que avaliaram \textit{random forest}, XGBoost e LSTM em
+Esse padrão de degradação converge com o relatado por \citeonline{prakash2026comparative}, que avaliaram \textit{random forest}, XGBoost e LSTM em
 horizontes de 1 a 30 dias na bacia do Rio Gandak, na Índia, e também
 observaram desempenho elevado e semelhante entre os modelos no horizonte de
 um dia, seguido de queda de acurácia nos horizontes mais longos. A
 convergência entre os dois estudos, realizados em bacias hidrográficas
-distintas, sugere que a perda de desempenho em horizontes estendidos é uma
-limitação estrutural de modelos baseados em atributos defasados da própria
-série, e não uma particularidade dos dados do Rio Madeira.
+distintas, sugere que a perda de desempenho em horizontes estendidos pode
+ocorrer em modelos baseados em atributos defasados da própria série. Ela não
+permite, contudo, generalizar esse comportamento para todas as bacias ou
+configurações.
 
-\subsection{Discussão das Limitações do Experimento}
+\section{Limitações do Experimento}
 \label{sec:result_limitacoes}
 
 A comparação direta entre SARIMA, XGBoost e LSTM foi realizada no horizonte
 comum de sete dias, no qual cada abordagem evidencia características
 complementares: o SARIMA fornece uma referência estatística interpretável, o
-XGBoost permite incorporar atributos hidrometeorológicos e a LSTM modela
+XGBoost utiliza atributos derivados e calendáricos, e a LSTM modela
 dependências temporais por meio de sequências de observações. Para os horizontes
 de 1, 15 e 30 dias, os resultados do XGBoost evidenciam como sua precisão varia
 à medida que aumenta a antecedência da previsão.
 
-Os modelos também não utilizam o mesmo conjunto de variáveis de entrada.
-SARIMA e LSTM usam apenas a cota adotada, enquanto o XGBoost utiliza atributos
-derivados e outras variáveis numéricas. Portanto, a comparação representa
-configurações preditivas distintas, e não apenas algoritmos distintos.
+Os modelos usam a mesma fonte primária de informação, a cota adotada, mas a
+representam de maneiras distintas: o SARIMA usa a série diretamente, a LSTM
+usa sequências de 30 dias e o XGBoost usa atributos derivados e calendáricos.
+Portanto, a comparação representa configurações preditivas distintas, e não
+apenas algoritmos distintos.
 
 O protocolo da LSTM utiliza divisões cronológicas de treino, validação e teste,
 com escalonador ajustado somente no período de treino. A comparação foi
@@ -236,44 +239,18 @@ afirmar diferença estatística em relação ao SARIMA ao nível de 5\%. Ainda a
 experimentos com validação cruzada temporal completa, outras configurações de
 arquitetura e intervalos de previsão podem ampliar a robustez da avaliação.
 
-\section{Análise de Interpretabilidade com SHAP}
+\section{Nota sobre Interpretabilidade}
 \label{sec:result_shap}
 
-A Figura~\ref{fig:shap} apresenta o \textit{summary plot} dos valores SHAP
-para o modelo XGBoost treinado no horizonte de sete dias. Os atributos
-estão ordenados por importância global média.
-
-Observa-se que \texttt{cota\_sensor} é o atributo de maior importância global,
-seguido por \texttt{cota\_max\_7d}. Valores elevados desses atributos estão
-associados, predominantemente, a contribuições SHAP positivas, isto é, a
-previsões de cotas futuras mais altas. Os componentes sazonais
-\texttt{dia\_ano\_cos}, \texttt{mes\_cos} e \texttt{mes\_sin} também aparecem
-entre os atributos mais relevantes, indicando que o modelo explora a variação
-anual da dinâmica do rio. As variáveis \texttt{cota\_lag\_1d} e
-\texttt{cota\_mm\_15d} complementam essa explicação ao representar o nível
-recente e seu comportamento médio. A chuva e a vazão não figuram entre os 15
-atributos de maior importância nesta execução. Isso descreve o comportamento do
-XGBoost para a estação e o horizonte analisados, mas não permite concluir que
-chuva ou vazão não exerçam influência causal sobre a dinâmica do rio.
-
-A importância elevada de \texttt{cota\_sensor} também requer interpretação
-cuidadosa. Essa variável é a leitura bruta do sensor disponível no instante de
-origem $t$, enquanto o alvo do modelo é a cota adotada em $t+7$; portanto, seu
-uso não representa acesso à observação futura. Contudo, a \texttt{cota\_sensor}
-é fortemente relacionada à \texttt{cota\_adotada} e aos atributos derivados de
-suas defasagens e médias móveis. Essa colinearidade pode concentrar a
-importância SHAP em uma medida de nível corrente e reduzir a importância
-relativa de chuva e vazão. Logo, o gráfico deve ser interpretado como
-explicação da configuração utilizada, e não como evidência de que as demais
-variáveis sejam hidrologicamente irrelevantes.
-
-\begin{figure}[htb]
-	\centering
-	\caption{Importância dos atributos via SHAP — XGBoost, horizonte 7 dias.}
-	\label{fig:shap}
-	\includegraphics[width=0.85\textwidth]{dados/figuras/shap_summary.png}
-	\fonte{Elaborado pelo autor (2026).}
-\end{figure}
+Uma análise SHAP foi produzida durante uma rodada exploratória anterior do
+XGBoost. Como essa rodada empregava \texttt{cota\_sensor}, tendência linear e
+outros atributos excluídos da configuração controlada, seus valores de
+importância não explicam o modelo cujas métricas são apresentadas neste
+capítulo. Para evitar uma interpretação inconsistente, o gráfico SHAP dessa
+rodada não é apresentado como resultado do experimento controlado; o código
+permanece documentado no Apêndice~E. Uma análise SHAP recalculada com os
+atributos controlados é necessária antes que conclusões sobre a importância das
+variáveis sejam feitas.
 
 \section{Painel Interativo de Resultados}
 \label{sec:result_painel}
@@ -296,10 +273,11 @@ visualização dos resultados experimentais, enquanto sua implementação técni
 \section{Síntese dos Resultados}
 \label{sec:sintese_resultados}
 
-Em síntese, a LSTM apresentou o menor erro no horizonte comum de sete dias,
-seguida pelo SARIMA e pelo XGBoost. O XGBoost demonstrou elevada precisão em
-previsões de curto prazo, principalmente para um dia, e perda progressiva de
-desempenho nos horizontes mais longos. Esses resultados devem ser interpretados
+Em síntese, a LSTM apresentou o menor RMSE no horizonte comum de sete dias. O
+XGBoost e o SARIMA ficaram praticamente empatados, com vantagem marginal do
+XGBoost em RMSE e MAE. Em um dia, a persistência superou o XGBoost; a partir de
+sete dias, o XGBoost superou a persistência, com aumento monotônico do erro nos
+horizontes mais longos. Esses resultados devem ser interpretados
 à luz das diferenças entre os conjuntos de entrada, da descontinuidade pontual
 na série e das limitações de avaliação discutidas neste capítulo. A apresentação
 dos resultados em painel interativo também se alinha a iniciativas de apoio à

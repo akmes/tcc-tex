@@ -48,7 +48,7 @@ A Figura~\ref{fig:resposta_api_ana} apresenta um exemplo da resposta retornada p
     \caption{Exemplo de resposta da API da ANA para o inventário da estação 15380000.}
     \label{fig:resposta_api_ana}
     \includegraphics[width=\textwidth]{dados/figuras/resposta_api_ana.png}
-    \begin{center}\footnotesize\fonte{ANA (2026).}\end{center}
+    \begin{center}\footnotesize\fonte{Elaborado pelo autor a partir de dados da ANA (2026a).}\end{center}
 \end{figure}
 
 Na segunda etapa, um \textit{script} realiza a coleta das séries históricas propriamente ditas, consumindo o serviço telemétrico da ANA (\textit{HidroWebService}) por meio de autenticação via \textit{token}, renovado automaticamente a cada expiração. Para cada estação fluviométrica cadastrada, o \textit{script} consulta os dados em janelas de sete dias, de forma incremental, a partir do ano de 2005 até a data de execução, respeitando um intervalo mínimo entre requisições consecutivas para não sobrecarregar a API pública. O processo conta com mecanismos de retomada (\textit{checkpoint}), que registram em disco o progresso da coleta por estação e data, permitindo a continuidade da importação em caso de interrupção, e com uma rotina de detecção de repetições, que avança automaticamente a busca caso a API retorne reiteradamente o mesmo intervalo de datas. A inserção dos registros utiliza a cláusula \texttt{ON CONFLICT ... DO NOTHING}, garantindo idempotência do processo de importação e evitando duplicidade de medições para a mesma estação e instante de tempo.
@@ -65,7 +65,7 @@ Após a identificação de valores discrepantes, as observações removidas são
 \subsection{Detecção de Outliers}
 \label{subsec:deteccao_outliers}
 
-Após a reamostragem, valores discrepantes na série de cota são identificados por meio do escore-$z$ (\textit{z-score}), calculado sobre as observações válidas \cite{aggarwal2017,chandola2009}. Medições com escore-$z$ absoluto superior a 4 são consideradas \textit{outliers} decorrentes de falhas de sensor, quedas de energia ou erros de transmissão \cite{fiebrich2010}, sendo removidas da série e posteriormente reinterpoladas para preservar a continuidade temporal necessária à modelagem.
+Após a reamostragem e a interpolação inicial limitada a sete dias, valores discrepantes na série de cota são identificados por meio do escore-$z$ global (\textit{z-score}) \cite{aggarwal2017,chandola2009}. Medições com escore-$z$ absoluto superior a 4 são removidas e a continuidade temporal é restaurada somente em lacunas de até sete dias. Esse procedimento é operacional, mas tem limitação reconhecida: em uma série sazonal, um escore-$z$ global pode não destacar mudanças abruptas locais, como a observada em fevereiro de 2025. Como aprimoramento, recomenda-se avaliar detectores baseados em diferenças sucessivas ou em janelas móveis \cite{chandola2009}.
 
 \subsection{Construção do Índice de Seca}
 \label{subsec:construcao_indice_seca}
@@ -77,44 +77,27 @@ O uso de limiares e percentis permite relacionar a classificação à distribui�
 \subsection{Engenharia de Atributos e Variáveis de Modelagem}
 \label{subsec:engenharia_atributos}
 
-A variável-alvo dos modelos é a cota adotada
-(\texttt{cota\_adotada}) no instante futuro $t+h$, em que $h$ representa o
-horizonte de previsão. As variáveis de entrada diferem conforme o modelo.
+No experimento controlado reportado neste trabalho, o XGBoost utiliza apenas
+atributos derivados da \texttt{cota\_adotada} e atributos calendáricos
+cíclicos. São empregadas defasagens de 1, 3, 7, 14 e 30 dias; médias,
+mínimos, máximos e amplitudes móveis em janelas de 7, 15 e 30 dias; desvio-
+padrão móvel de 30 dias; diferenças de 1 e 7 dias; tendência semanal;
+indicadores de subida e descida do rio; e componentes seno e cosseno para mês
+e dia do ano. As variáveis \texttt{cota\_sensor}, chuva, vazão e a tendência
+temporal linear foram deliberadamente excluídas dessa configuração.
 
-Para o XGBoost, são utilizados atributos derivados da série de cota, tais como
-defasagens de 1, 3, 7, 14 e 30 dias; médias, mínimos, máximos e amplitudes
-móveis em janelas de 7, 15 e 30 dias; desvio-padrão móvel de 30 dias;
-diferenças de 1 e 7 dias; tendência semanal; indicadores de subida e descida
-do rio; componentes seno e cosseno para mês e dia do ano; e uma tendência
-temporal linear. Também são incluídos acumulados de chuva em janelas de 3, 7,
-15 e 30 dias e, quando disponíveis, atributos derivados da vazão, como
-defasagem de um dia, média móvel de sete dias e variação diária.
-
-Além dos atributos derivados, o XGBoost recebe as variáveis numéricas brutas
-que permanecem na base após o pré-processamento e não são explicitamente
-excluídas da matriz de atributos. Assim, \texttt{cota\_sensor} e
-\texttt{chuva\_acumulada} também podem compor a entrada do modelo, juntamente
-com \texttt{vazao\_adotada}, quando seus valores estão disponíveis.
+Para cada horizonte $h$, o alvo do XGBoost é a variação de cota entre a origem
+e o instante futuro, $\Delta y_{t+h}=y_{t+h}-y_t$. A previsão de cota é obtida
+pela soma da variação prevista à cota observada na origem. Essa formulação
+mantém a informação usada no experimento limitada à série de cota disponível no
+instante $t$ e reduz a redundância entre leituras brutas e adotadas.
 
 O SARIMA utiliza exclusivamente a série histórica de \texttt{cota\_adotada},
 sem variáveis exógenas. A LSTM também é univariada: recebe apenas sequências
 da série de cota, organizadas em janelas deslizantes de 30 dias, para produzir
-simultaneamente previsões para os sete dias subsequentes. Dessa forma, a
-comparação entre modelos deve considerar que o XGBoost dispõe de informação
-hidrometeorológica adicional, enquanto SARIMA e LSTM utilizam apenas a cota.
-
-\subsection{Modelagem: variáveis de entrada e variável-alvo}
-\label{subsec:variaveis_modelagem}
-
-Em todos os modelos, a variável-alvo é a cota adotada (\texttt{cota\_adotada}) da estação, no instante $t+h$, em que $h$ corresponde ao horizonte de previsão avaliado (1, 7, 15 ou 30 dias). As variáveis de entrada, no entanto, diferem entre os modelos:
-
-\begin{itemize}
-    \item o \textbf{SARIMA} utiliza exclusivamente a série univariada histórica de cota, sem variáveis exógenas;
-    \item o \textbf{XGBoost} utiliza um conjunto multivariado de atributos derivados da cota, da chuva e, quando disponível, da vazão, descritos na Seção~\ref{subsec:engenharia_atributos};
-    \item a \textbf{LSTM} utiliza exclusivamente sequências univariadas da série de cota, organizadas em janelas deslizantes, sem incorporar chuva ou vazão como variáveis de entrada adicionais.
-\end{itemize}
-
-Essa diferença é relevante para a interpretação comparativa dos resultados: o desempenho do XGBoost incorpora informação hidrometeorológica adicional (chuva e vazão) que não está disponível para o SARIMA nem para a LSTM na configuração atual do experimento. Portanto, a comparação avalia configurações preditivas distintas, além dos próprios algoritmos.
+simultaneamente previsões para os sete dias subsequentes. Portanto, os três
+modelos reportados na comparação principal utilizam somente informações da
+série de cota, embora por representações distintas.
 
 \section{Modelagem Preditiva}
 \label{sec:modelagem_preditiva}
@@ -124,15 +107,11 @@ Foram desenvolvidos e comparados três modelos preditivos, escolhidos de modo a 
 \subsection{SARIMA}
 \label{subsec:sarima}
 
-O SARIMA (\textit{Seasonal Autoregressive Integrated Moving Average}) é uma extensão do modelo ARIMA que incorpora explicitamente um componente sazonal, adequada para séries que apresentam simultaneamente autocorrelação, tendência e um padrão cíclico recorrente \cite{boxJenkins1970}. Um modelo SARIMA$(p,d,q)(P,D,Q)_s$ é formalmente definido por:
-
-\begin{equation}
-    \phi_p(B)\,\Phi_P(B^s)\,(1-B)^d(1-B^s)^D\,y_t = \theta_q(B)\,\Theta_Q(B^s)\,\varepsilon_t
-\end{equation}
+O SARIMA (\textit{Seasonal Autoregressive Integrated Moving Average}) é uma extensão do modelo ARIMA que incorpora explicitamente um componente sazonal, adequada para séries que apresentam simultaneamente autocorrelação, tendência e um padrão cíclico recorrente \cite{boxJenkins1970}. Sua formulação é apresentada na Equação~\ref{eq:sarima-fund}.
 
 em que $B$ é o operador de defasagem, $\phi_p$ e $\theta_q$ são os polinômios autorregressivo e de médias móveis não sazonais, $\Phi_P$ e $\Theta_Q$ seus equivalentes sazonais, $d$ e $D$ as ordens de diferenciação regular e sazonal, $s$ o período sazonal e $\varepsilon_t$ o ruído branco residual.
 
-Neste trabalho, o modelo foi configurado com ordem não sazonal $(p,d,q) = (2,1,2)$ e ordem sazonal $(P,D,Q,s) = (1,0,1,30)$. A diferenciação de primeira ordem ($d=1$) remove a tendência da série de cota, tornando-a estacionária; os termos autorregressivo e de médias móveis de ordem 2 capturam a dependência da cota em relação aos valores e erros dos dois dias anteriores; o componente sazonal, com período $s=30$, busca capturar um padrão de repetição aproximadamente mensal na dinâmica do rio.
+Neste trabalho, o modelo foi configurado com ordem não sazonal $(p,d,q) = (2,1,2)$ e ordem sazonal $(P,D,Q,s) = (1,0,1,30)$. A diferenciação de primeira ordem foi aplicada para atenuar a tendência da série, e os termos autorregressivo e de médias móveis de ordem 2 foram definidos como configuração operacional. O período sazonal $s=30$ representa uma aproximação mensal adotada no experimento, não uma hipótese de ciclo hidrológico anual. Não foram realizados testes formais de estacionariedade (ADF ou KPSS) nem uma seleção sistemática por ACF/PACF ou critério de informação; essa é uma limitação a ser examinada em estudos posteriores.
 
 O SARIMA utiliza exclusivamente a série histórica univariada de cota adotada como entrada, sem incorporar variáveis exógenas como chuva ou vazão. Essa característica o torna interpretável e computacionalmente simples, servindo como referência (\textit{baseline}) estatística frente aos modelos de aprendizado de máquina. Uma vez ajustado sobre o conjunto de treino, o modelo produz previsões multi-passo à frente de forma recursiva.
 
@@ -141,22 +120,11 @@ O SARIMA utiliza exclusivamente a série histórica univariada de cota adotada c
 
 O XGBoost (\textit{Extreme Gradient Boosting}) é uma implementação 
 otimizada do método de \textit{gradient boosting} sobre árvores de 
-decisão \cite{chen2016}, técnica que consiste em construir um conjunto de árvores de forma sequencial, na qual cada nova árvore é treinada para corrigir o erro residual das árvores anteriores \cite{friedman2001}. 
-A previsão final é dada pela soma das previsões de todas as árvores do conjunto:
-
-\begin{equation}
-    \hat y_i = \sum_{k=1}^{K} f_k(x_i), \qquad f_k \in \mathcal{F}
-\end{equation}
-
-com treinamento guiado pela minimização de uma função objetivo regularizada:
-
-\begin{equation}
-    \mathcal{L}(\phi) = \sum_i l(y_i, \hat y_i) + \sum_k \Omega(f_k), \qquad \Omega(f) = \gamma T + \tfrac{1}{2}\lambda\|w\|^2 + \alpha\|w\|_1
-\end{equation}
+decisão \cite{chen2016}, técnica que consiste em construir um conjunto de árvores de forma sequencial, na qual cada nova árvore é treinada para corrigir o erro residual das árvores anteriores \cite{friedman2001}. A formulação da previsão por soma das árvores é apresentada na Equação~\ref{eq:xgboost-fund}.
 
 Neste trabalho, o modelo foi configurado com 500 estimadores, profundidade máxima de 6, taxa de aprendizado de 0,05, amostragem de 80\% das observações e das colunas por árvore (\textit{subsample} e \textit{colsample\_bytree}), peso mínimo por folha de 3 e regularização L1 e L2 de, respectivamente, 0,1 e 1,0. O uso de regularização e de amostragem parcial busca mitigar o sobreajuste, risco relevante dado o número elevado de atributos derivados na etapa de engenharia de atributos (Seção~\ref{subsec:engenharia_atributos}).
 
-Diferentemente do SARIMA, o XGBoost recebe como entrada a matriz multivariada de atributos construída a partir da cota, da chuva e, quando disponível, da vazão, a qual contempla variáveis defasadas, estatísticas móveis, indicadores de tendência e componentes de sazonalidade. O modelo é treinado separadamente para cada horizonte de previsão avaliado, sendo a variável-alvo a cota observada $h$ dias à frente do instante de cada observação de entrada, conforme a formulação supervisionada do método \cite{chen2016}.
+No experimento controlado, o XGBoost recebe uma matriz formada somente por atributos derivados da cota e por componentes calendáricos cíclicos, conforme descrito na Subseção~\ref{subsec:engenharia_atributos}. O modelo é treinado separadamente para cada horizonte de previsão avaliado, tendo como alvo a variação de cota em $h$ dias; a cota prevista é reconstruída pela adição dessa variação à cota na origem. A configuração exploratória anterior, que incluía \texttt{cota\_sensor}, tendência linear, chuva e vazão, não compõe as métricas reportadas neste trabalho.
 
 \subsection{LSTM}
 \label{subsec:lstm}
@@ -196,21 +164,19 @@ modelo.
 
 \begin{table}[htb]
 	\centering
-\caption{Partições cronológicas utilizadas na avaliação dos modelos.}
+\caption{Datas com observação telemétrica válida utilizadas nas métricas reportadas.}
 	\label{tab:particoes_modelos}
-	\begin{tabular}{lrrr}
+	\begin{tabular}{lr}
 		\hline
-		Modelo/horizonte & Treino & Validação & Teste \\
+		Modelo/horizonte & $n$ avaliado \\
 		\hline
-		SARIMA (7 dias) & 3316 dias & -- & 830 dias \\
-		XGBoost (1 dia) & 3208 amostras & -- & 802 amostras \\
-		XGBoost (7 dias) & 3203 amostras & -- & 801 amostras \\
-		XGBoost (15 dias) & 3196 amostras & -- & 800 amostras \\
-		XGBoost (30 dias) & 3184 amostras & -- & 797 amostras \\
-		LSTM (7 dias) & 2630 sequências & 658 sequências & 822 sequências \\
+		SARIMA, LSTM e XGBoost (7 dias, período comum) & 744 \\
+		XGBoost (1 dia) & 750 \\
+		XGBoost (15 dias) & 736 \\
+		XGBoost (30 dias) & 733 \\
 		\hline
 	\end{tabular}
-\fonte{Elaborado pelo autor (2026). Nota: no SARIMA, o \textit{walk-forward} de sete dias produz 824 previsões avaliadas, pois as seis primeiras datas do conjunto de teste compõem o horizonte inicial.}
+\fonte{Elaborado pelo autor (2026). Nota: dias interpolados podem compor janelas de entrada, mas não integram as métricas.}
 \end{table}
 
 No SARIMA, as 3316 observações mais antigas (16/06/2015 a 13/07/2024) foram
@@ -220,14 +186,19 @@ de 30 dias e saída de sete dias, a divisão foi de 64\% para treino
 (2630 sequências, até 02/10/2022), 16\% para validação (658 sequências, de
 03/10/2022 a 21/07/2024) e 20\% para teste (822 sequências, de 22/07/2024 a
 21/10/2026). O escalonador foi ajustado somente com os dados associados ao
-treino; a validação foi usada no ajuste de hiperparâmetros e o teste permaneceu
-reservado para a avaliação final.
+treino; a validação foi utilizada exclusivamente pelo critério de
+\textit{early stopping} (paciência de 10 épocas e restauração dos melhores
+pesos), sem busca sistemática de hiperparâmetros. O teste permaneceu reservado
+para a avaliação final. Como SARIMA e XGBoost usam partições de treino mais
+recentes que a LSTM, essa diferença de configuração deve ser considerada na
+interpretação comparativa.
 
 O XGBoost é treinado separadamente para os horizontes de 1, 7, 15 e 30 dias.
-Para cada horizonte $h$, a variável-alvo é construída pelo deslocamento de
-\texttt{cota\_adotada} em $h$ dias à frente. As diferenças no número de
-amostras entre horizontes decorrem do deslocamento da variável-alvo e da remoção
-das linhas iniciais sem todas as defasagens e estatísticas móveis necessárias.
+Para cada horizonte $h$, a variável-alvo é a diferença entre a cota futura e a
+cota na origem. As diferenças no número de datas avaliadas entre horizontes
+decorrem do deslocamento temporal, da remoção das linhas iniciais sem todas as
+defasagens e estatísticas móveis necessárias e da exclusão de datas sem
+observação telemétrica da métrica final.
 
 O SARIMA é avaliado exclusivamente no horizonte de 7 dias por meio de uma
 estratégia \textit{walk-forward}. Inicialmente, o modelo é ajustado com a
@@ -246,18 +217,16 @@ multi-horizonte é realizada somente para o XGBoost.
 \subsection{Análise de Interpretabilidade com SHAP}
 \label{subsec:shap}
 
-Para identificar quais atributos mais contribuem para as previsões do
-XGBoost, foi utilizada a análise SHAP (\textit{SHapley Additive
-exPlanations}) \cite{lundberg2017}. O método atribui a cada atributo de
-entrada uma contribuição marginal para a previsão final, calculada de forma
-consistente e aditiva sobre todas as coalizões possíveis de atributos.
-Diferentemente da importância nativa do XGBoost (\textit{gain}), que
-quantifica a contribuição agregada de cada atributo em todas as árvores, o
-SHAP permite analisar a direção e a magnitude da contribuição de cada
-variável em cada observação individual, viabilizando discussões hidrológicas
-mais finas sobre o comportamento do modelo.
+O método SHAP (\textit{SHapley Additive exPlanations}) atribui a cada atributo
+de entrada uma contribuição marginal para a previsão final \cite{lundberg2017}.
+Uma análise SHAP foi produzida em uma configuração exploratória anterior do
+XGBoost, com atributos diferentes dos empregados no experimento controlado.
+Por isso, ela é mantida apenas como documentação técnica no Apêndice~E e não é
+utilizada para interpretar as métricas nem os resultados da configuração
+controlada reportada neste trabalho. Uma nova análise SHAP, ajustada aos
+atributos controlados, constitui trabalho futuro.
 
 \section{Ferramentas e Tecnologias Utilizadas}
 \label{sec:ferramentas_tecnologias}
 
-Todo o desenvolvimento foi realizado na linguagem Python, utilizando as seguintes bibliotecas principais: SQLAlchemy e psycopg2 para acesso ao banco de dados PostgreSQL; pandas e NumPy para manipulação e transformação dos dados; SciPy para o cálculo estatístico utilizado na detecção de \textit{outliers}; XGBoost para o modelo de \textit{gradient boosting}; \texttt{shap} para análise de interpretabilidade; uma biblioteca de redes neurais (Keras/TensorFlow) para a implementação da LSTM; e Dash, Plotly e Dash Bootstrap Components para a construção do painel interativo. O banco de dados PostgreSQL foi escolhido por sua robustez para lidar com séries temporais de grande volume, seu suporte nativo a índices otimizados para consultas por intervalo de datas e sua ampla adoção em ambientes de produção, o que facilita a futura hospedagem e manutenção do sistema.
+Todo o desenvolvimento foi realizado em Python, utilizando SQLAlchemy e psycopg2 para acesso ao PostgreSQL; pandas e NumPy para manipulação e transformação dos dados; SciPy para a detecção de \textit{outliers}; XGBoost para o modelo de \textit{gradient boosting}; SHAP para interpretabilidade exploratória; Keras/TensorFlow para a LSTM; e Dash, Plotly e Dash Bootstrap Components para o painel interativo. As versões das bibliotecas não foram registradas no ambiente da rodada experimental; para reprodução rigorosa, recomenda-se o versionamento de dependências em arquivo \texttt{requirements.txt} ou ambiente equivalente. O PostgreSQL foi adotado por sua adequação a séries temporais e consultas por intervalo de datas.

@@ -20,9 +20,10 @@ métricas de desempenho e as previsões futuras, constituindo uma base para
 estudos posteriores e para o desenvolvimento de ferramentas de apoio ao
 acompanhamento das condições hidrológicas do Rio Madeira.
 
-Do ponto de vista metodológico, o trabalho também incorpora uma análise SHAP
-para interpretar a contribuição dos atributos utilizados pelo XGBoost, um
-\textit{baseline} de persistência e o teste de Diebold--Mariano. Os modelos
+Do ponto de vista metodológico, o trabalho incorpora um \textit{baseline} de
+persistência e o teste de Diebold--Mariano. Uma análise SHAP exploratória foi
+mantida como documentação técnica, sem ser usada para interpretar o XGBoost
+controlado. Os modelos
 superaram a persistência em sete dias, porém o teste entre LSTM e SARIMA
 resultou em $p=0{,}052$; assim, não há evidência suficiente de diferença
 estatística ao nível de 5\% no período comum de avaliação. Como
@@ -32,10 +33,10 @@ podem complementar a avaliação da robustez e da incerteza dos modelos.
 Apesar dos avanços, o estudo ainda apresenta limitações. A comparação
 completa entre SARIMA, XGBoost e LSTM permanece restrita ao horizonte de
 sete dias. Além disso, os modelos não utilizam o mesmo conjunto de
-variáveis de entrada, o que deve ser considerado na interpretação dos
-resultados comparativos. No caso da LSTM, a avaliação foi corrigida com
-divisão cronológica entre treino, validação e teste, além do ajuste do
-escalonador somente com os dados de treino. Permanecem, contudo,
+representações de entrada, o que deve ser considerado na interpretação dos
+resultados comparativos. No caso da LSTM, a avaliação empregou divisão
+cronológica entre treino, validação e teste, além do ajuste do escalonador
+somente com os dados de treino. Permanecem, contudo,
 oportunidades de testar arquiteturas e configurações alternativas. Embora o
 \textit{baseline} de persistência e o teste de Diebold--Mariano tenham
 fortalecido a comparação entre LSTM e SARIMA, a ausência de validação cruzada
@@ -43,8 +44,8 @@ temporal completa e de intervalos de previsão ainda limita a generalização do
 resultados e impede a adoção autônoma do modelo em decisões críticas.
 
 Como possibilidades de continuidade, recomenda-se: a aplicação da
-validação cruzada temporal e do teste de Diebold-Mariano também ao SARIMA
-e à LSTM; a adoção de um conjunto
+validação cruzada temporal; a extensão do teste de Diebold--Mariano às
+comparações entre XGBoost, SARIMA e persistência; a adoção de um conjunto
 comum de atributos para todos os modelos, viabilizando comparações
 estritamente controladas; a incorporação de variáveis meteorológicas
 adicionais (temperatura, umidade, evapotranspiração); a aplicação da

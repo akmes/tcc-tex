@@ -16,25 +16,6 @@ experimentos descritos no capítulo metodológico. Por fim, são discutidos
 trabalhos relacionados que aplicaram essas técnicas à previsão hidrológica,
 situando a contribuição deste trabalho em relação à literatura existente.
 
-Além da comparação pontual por métricas de erro, a literatura recomenda
-testes estatísticos formais para verificar se as diferenças de desempenho
-entre modelos são estatisticamente significativas \cite{demsar2006,hyndman2021}.
-O teste de Diebold e Mariano \cite{diebold1995} é amplamente utilizado nesse
-contexto: a partir das séries de erros de previsão de dois modelos concorrentes,
-ele testa a hipótese nula de igual acurácia preditiva contra a alternativa de
-que um modelo é significativamente mais preciso que o outro. Por sua robustez
-a distribuições não normais e autocorrelação residual, o teste é particularmente
-adequado à comparação de previsões em séries temporais.
-
-Sobre interpretabilidade, o método SHAP (\textit{SHapley Additive
-exPlanations}) \cite{lundberg2017} emerge como ferramenta de referência
-para atribuir contribuições individuais de cada atributo às previsões de
-modelos de aprendizado de máquina. Baseado em valores de Shapley da teoria dos
-jogos cooperativos, o SHAP quantifica, de forma aditiva e consistente, quanto
-cada variável de entrada contribui para a previsão final. Assim, permite
-identificar os atributos mais relevantes e oferecer transparência a modelos
-baseados em árvores e redes neurais \cite{lundberg2020,molnar2022}.
-
 \section{Contexto Hidrológico e Monitoramento de Recursos Hídricos}
 \label{sec:contexto_hidrologico}
 
@@ -90,6 +71,19 @@ de explicar a variabilidade observada. O uso conjunto de RMSE e MAE permite
 uma análise mais completa, pois as métricas possuem sensibilidades distintas a
 erros extremos \cite{chai2014,willmott2005}.
 
+\subsection{Avaliação e Interpretabilidade}
+
+Além da comparação pontual por métricas de erro, a literatura recomenda
+testes estatísticos formais para verificar se as diferenças de desempenho
+entre modelos são estatisticamente significativas \cite{demsar2006,hyndman2021}.
+O teste de Diebold e Mariano \cite{diebold1995} compara séries de erros de
+dois modelos concorrentes e testa a hipótese nula de igual acurácia preditiva.
+
+Para modelos de aprendizado de máquina, o método SHAP (\textit{SHapley
+Additive exPlanations}) atribui contribuições individuais dos atributos às
+previsões \cite{lundberg2017}. Assim, pode oferecer transparência a modelos
+baseados em árvores e redes neurais \cite{lundberg2020,molnar2022}.
+
 \subsection{Modelos Preditivos para Séries Temporais}
 \label{sec:modelos_preditivos}
 
@@ -112,6 +106,7 @@ autorregressiva, de diferenciação e de média móvel; $P$, $D$ e $Q$ represent
 os componentes sazonais; e $s$ representa o período sazonal.
 
 \begin{equation}
+\label{eq:sarima-fund}
 \phi_p(B)\Phi_P(B^s)(1-B)^d(1-B^s)^D y_t =
 \theta_q(B)\Theta_Q(B^s)\varepsilon_t.
 \end{equation}
@@ -126,6 +121,7 @@ erros residuais do conjunto anterior \cite{chen2016,friedman2001}. A previsão
 final é dada pela soma das contribuições das árvores:
 
 \begin{equation}
+\label{eq:xgboost-fund}
 \hat{y}_i = \sum_{k=1}^{K}f_k(x_i), \qquad f_k \in \mathcal{F}.
 \end{equation}
 
@@ -197,8 +193,8 @@ avaliado, não havendo consenso sobre a técnica mais adequada para toda
 aplicação hidrológica. Identifica-se, contudo, uma lacuna relevante: poucos
 trabalhos comparam simultaneamente um modelo estatístico clássico (SARIMA),
 um método de aprendizado de máquina baseado em árvores (XGBoost) e uma rede
-neural recorrente (LSTM) sobre a mesma série hidrológica em múltiplos
-horizontes, sobretudo em rios amazônicos de grande porte como o Rio Madeira,
+neural recorrente (LSTM) sobre a mesma série hidrológica no mesmo horizonte de
+avaliação, sobretudo em rios amazônicos de grande porte como o Rio Madeira,
 cuja dinâmica de cheia e vazante possui características distintas das bacias
 estudadas na literatura consultada. É nessa lacuna que o presente trabalho
 se insere, ao integrar as três abordagens sobre dados telemétricos da ANA
